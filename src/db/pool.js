@@ -30,15 +30,23 @@ async function getPglite() {
 function getPgPool() {
   if (!pgPool) {
     const connectionString = process.env.DATABASE_URL;
+    const isRemote =
+      (connectionString && !connectionString.includes('localhost') && !connectionString.includes('@db:')) ||
+      String(process.env.PGSSL || '').toLowerCase() === 'true';
+
     pgPool = new Pool(
       connectionString
-        ? { connectionString }
+        ? {
+            connectionString,
+            ...(isRemote ? { ssl: { rejectUnauthorized: false } } : {}),
+          }
         : {
             host: process.env.PGHOST || 'localhost',
             port: Number(process.env.PGPORT || 5432),
             user: process.env.PGUSER || 'vietbus',
             password: process.env.PGPASSWORD || 'vietbus123',
             database: process.env.PGDATABASE || 'vietbus_db',
+            ...(isRemote ? { ssl: { rejectUnauthorized: false } } : {}),
           }
     );
   }
