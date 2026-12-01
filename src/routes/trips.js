@@ -388,7 +388,7 @@ adminTripsRouter.post('/:id/assign-bus', async (req, res, next) => {
   }
 });
 
-// Chuyển trạng thái theo đúng sơ đồ vòng đời Trip Lifecycle (Hình 1)
+// Chuyển trạng thái theo vòng đời chuyến
 adminTripsRouter.post('/:id/transition', async (req, res, next) => {
   try {
     const tripId = Number(req.params.id);
