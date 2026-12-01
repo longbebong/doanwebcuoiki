@@ -1,8 +1,16 @@
 const fs = require('fs');
 const path = require('path');
-const { execSql, closePool } = require('./pool');
+const { query, execSql, closePool } = require('./pool');
 
 async function initDb() {
+  try {
+    const check = await query("SELECT to_regclass('public.users') AS tbl");
+    if (check.rows[0] && check.rows[0].tbl) {
+      console.log('[DB] Schema PostgreSQL đã tồn tại, bỏ qua khởi tạo DDL.');
+      return;
+    }
+  } catch (_) {}
+
   const schemaPath = path.join(__dirname, 'schema.sql');
   const sql = fs.readFileSync(schemaPath, 'utf8');
   await execSql(sql);
