@@ -1,0 +1,99 @@
+<div class="row g-4">
+  <!-- Tin tức -->
+  <div class="col-lg-6">
+    <div class="card border-0 shadow-sm rounded-4 p-3 mb-4">
+      <h6 class="fw-bold mb-3">Đăng bài viết Tin tức / Hướng dẫn</h6>
+      <form action="/admin/articles/create" method="POST" class="row g-2">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+        <div class="col-8"><input name="title" class="form-control form-control-sm" placeholder="Tiêu đề bài viết" required /></div>
+        <div class="col-4">
+          <select name="category" class="form-select form-select-sm">
+            <option value="news">Tin tức</option>
+            <option value="promotion">Khuyến mãi</option>
+            <option value="guide">Hướng dẫn</option>
+          </select>
+        </div>
+        <div class="col-12"><input name="summary" class="form-control form-control-sm" placeholder="Tóm tắt ngắn" /></div>
+        <div class="col-12"><textarea name="content" rows="3" class="form-control form-control-sm" placeholder="Nội dung bài viết..." required></textarea></div>
+        <div class="col-12"><button class="btn btn-primary btn-sm">Đăng bài</button></div>
+      </form>
+      <hr />
+      <ul class="list-group list-group-flush small">
+        <% articles.forEach(a => { %>
+          <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+            <span><span class="badge bg-secondary me-1"><%= a.category %></span><%= a.title %></span>
+            <form action="/admin/articles/<%= a.id %>/delete" method="POST"><input type="hidden" name="_csrf" value="<%= csrfToken %>" /><button class="btn btn-sm btn-outline-danger py-0">Xóa</button></form>
+          </li>
+        <% }) %>
+      </ul>
+    </div>
+  </div>
+
+  <!-- Khuyến mãi -->
+  <div class="col-lg-6">
+    <div class="card border-0 shadow-sm rounded-4 p-3 mb-4">
+      <h6 class="fw-bold mb-3">Tạo Mã khuyến mãi</h6>
+      <form action="/admin/promotions/create" method="POST" class="row g-2">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+        <div class="col-4"><input name="code" class="form-control form-control-sm text-uppercase" placeholder="Mã (TET2026)" required /></div>
+        <div class="col-8"><input name="title" class="form-control form-control-sm" placeholder="Tiêu đề ưu đãi" required /></div>
+        <div class="col-4">
+          <select name="discount_type" class="form-select form-select-sm">
+            <option value="percent">Giảm %</option>
+            <option value="fixed">Giảm tiền cố định</option>
+          </select>
+        </div>
+        <div class="col-4"><input type="number" name="discount_value" class="form-control form-control-sm" placeholder="Giá trị" value="10" required /></div>
+        <div class="col-4"><input type="number" name="max_discount" class="form-control form-control-sm" placeholder="Tối đa" value="50000" /></div>
+        <div class="col-6"><input type="number" name="min_order_amount" class="form-control form-control-sm" placeholder="Đơn tối thiểu" value="200000" /></div>
+        <div class="col-6"><input type="number" name="valid_days" class="form-control form-control-sm" placeholder="Hiệu lực (ngày)" value="30" /></div>
+        <div class="col-12"><button class="btn btn-success btn-sm">Thêm khuyến mãi</button></div>
+      </form>
+      <hr />
+      <ul class="list-group list-group-flush small">
+        <% promotions.forEach(p => { %>
+          <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+            <span><code><%= p.code %></code> — <%= p.title %> (đã dùng <%= p.used_count %>/<%= p.usage_limit %>)</span>
+            <form action="/admin/promotions/<%= p.id %>/toggle" method="POST"><input type="hidden" name="_csrf" value="<%= csrfToken %>" /><button class="btn btn-sm <%= p.is_active ? 'btn-success' : 'btn-secondary' %> py-0"><%= p.is_active ? 'Đang bật' : 'Đã tắt' %></button></form>
+          </li>
+        <% }) %>
+      </ul>
+    </div>
+  </div>
+
+  <!-- FAQ -->
+  <div class="col-lg-6">
+    <div class="card border-0 shadow-sm rounded-4 p-3">
+      <h6 class="fw-bold mb-3">Câu hỏi thường gặp (FAQ)</h6>
+      <form action="/admin/faqs/create" method="POST" class="row g-2 mb-3">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+        <div class="col-12"><input name="question" class="form-control form-control-sm" placeholder="Câu hỏi" required /></div>
+        <div class="col-12"><textarea name="answer" rows="2" class="form-control form-control-sm" placeholder="Câu trả lời" required></textarea></div>
+        <div class="col-12"><button class="btn btn-outline-primary btn-sm">Thêm FAQ</button></div>
+      </form>
+      <ul class="list-group list-group-flush small">
+        <% faqs.forEach(f => { %>
+          <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+            <span><%= f.question %></span>
+            <form action="/admin/faqs/<%= f.id %>/delete" method="POST"><input type="hidden" name="_csrf" value="<%= csrfToken %>" /><button class="btn btn-sm btn-outline-danger py-0">Xóa</button></form>
+          </li>
+        <% }) %>
+      </ul>
+    </div>
+  </div>
+
+  <!-- Chính sách -->
+  <div class="col-lg-6">
+    <div class="card border-0 shadow-sm rounded-4 p-3">
+      <h6 class="fw-bold mb-3">Chính sách hệ thống</h6>
+      <% policies.forEach(p => { %>
+        <form action="/admin/policies/<%= p.id %>/update" method="POST" class="mb-3 border-bottom pb-3">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+          <input name="title" class="form-control form-control-sm fw-semibold mb-1" value="<%= p.title %>" />
+          <textarea name="content" rows="3" class="form-control form-control-sm mb-2"><%= p.content %></textarea>
+          <button class="btn btn-sm btn-outline-primary">Cập nhật chính sách</button>
+        </form>
+      <% }) %>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,244 @@
+<div class="container py-4">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <div>
+      <h4 class="fw-bold mb-1">Chọn ghế — <%= trip.route_name %></h4>
+      <div class="small text-muted">
+        <i class="bi bi-clock me-1"></i>Khởi hành: <strong><%= fmt.formatDateTime(trip.departure_time) %></strong>
+        • <%= trip.bus_name %> (<%= trip.license_plate %>)
+        • Giá vé: <strong class="text-danger"><%= fmt.formatVnd(trip.price) %></strong>/ghế
+      </div>
+    </div>
+    <div class="small">
+      <span class="badge bg-success-subtle text-success" id="liveBadge">
+        <i class="bi bi-broadcast me-1"></i>Cập nhật ghế trực tiếp (<span id="availCount"><%= availableSeats %></span>/<%= totalSeats %> trống)
+      </span>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <!-- Sơ đồ ghế -->
+    <div class="col-lg-7">
+      <div class="card border-0 shadow-sm rounded-4 p-4">
+        <div class="d-flex flex-wrap gap-3 justify-content-center mb-4 small">
+          <span><span class="badge bg-white text-dark border border-secondary px-2 py-1">A01</span> Ghế trống</span>
+          <span><span class="badge bg-primary px-2 py-1">A01</span> Đang chọn</span>
+          <span><span class="badge bg-warning text-dark px-2 py-1">A01</span> Đang giữ (10p)</span>
+          <span><span class="badge bg-secondary-subtle text-secondary px-2 py-1">A01</span> Đã bán</span>
+        </div>
+
+        <div class="d-flex flex-wrap justify-content-center gap-4">
+          <% (layoutData.decks || []).forEach(deck => { %>
+            <div class="text-center">
+              <div class="fw-bold mb-2 text-primary"><%= deck.name %></div>
+              <div class="seat-grid">
+                <% (deck.rows || []).forEach(row => { %>
+                  <div class="seat-row">
+                    <% row.forEach(cell => { %>
+                      <% if (!cell) { %>
+                        <div class="seat-aisle"></div>
+                      <% } else {
+                        const st = seatStatus[cell] || 'available';
+                      %>
+                        <button
+                          type="button"
+                          class="seat-btn <%= st === 'held' ? 'held' : st === 'sold' ? 'sold' : '' %>"
+                          data-seat="<%= cell %>"
+                          <%= st !== 'available' ? 'disabled' : '' %>>
+                          <%= cell %>
+                        </button>
+                      <% } %>
+                    <% }) %>
+                  </div>
+                <% }) %>
+              </div>
+            </div>
+          <% }) %>
+        </div>
+        <div class="text-center small text-muted mt-3">
+          Tự động đồng bộ trạng thái ghế mỗi 4 giây (AJAX). Tối đa 6 ghế/đơn.
+        </div>
+      </div>
+    </div>
+
+    <!-- Thông tin đặt vé (Customer / Guest Checkout) -->
+    <div class="col-lg-5">
+      <div class="card border-0 shadow-sm rounded-4 p-4">
+        <h5 class="fw-bold mb-3">Thông tin đặt vé</h5>
+        <% if (!currentUser) { %>
+          <div class="alert alert-info py-2 small">
+            <i class="bi bi-info-circle me-1"></i>Bạn đang đặt vé dạng <strong>Khách vãng lai (Guest Checkout)</strong> không cần tài khoản.
+            <a href="/auth/login">Đăng nhập</a> để lưu lịch sử đặt vé.
+          </div>
+        <% } %>
+
+        <form action="/trips/<%= trip.id %>/book" method="POST" id="bookingForm">
+          <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+          <input type="hidden" name="seats" id="selectedSeatsInput" />
+
+          <div class="bg-light p-3 rounded-3 mb-3">
+            <div class="d-flex justify-content-between small mb-1">
+              <span>Ghế đã chọn:</span>
+              <strong id="selectedSeatsLabel" class="text-primary">Chưa chọn ghế</strong>
+            </div>
+            <div class="d-flex justify-content-between small mb-1">
+              <span>Tạm tính:</span>
+              <span id="subtotalLabel">0 đ</span>
+            </div>
+            <div class="d-flex justify-content-between small mb-1 text-success">
+              <span>Giảm giá:</span>
+              <span id="discountLabel">0 đ</span>
+            </div>
+            <hr class="my-2" />
+            <div class="d-flex justify-content-between fw-bold fs-5">
+              <span>Tổng thanh toán:</span>
+              <span id="totalLabel" class="text-danger">0 đ</span>
+            </div>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Điểm đón</label>
+            <select name="pickup_stop_id" class="form-select form-select-sm" required>
+              <% pickupStops.forEach(s => { %>
+                <option value="<%= s.id %>"><%= fmt.formatTime(s.scheduled_time) %> — <%= s.stop_name %> (<%= s.city %>)</option>
+              <% }) %>
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Điểm trả</label>
+            <select name="dropoff_stop_id" class="form-select form-select-sm" required>
+              <% dropoffStops.forEach((s, idx) => { %>
+                <option value="<%= s.id %>" <%= idx === dropoffStops.length - 1 ? 'selected' : '' %>><%= fmt.formatTime(s.scheduled_time) %> — <%= s.stop_name %> (<%= s.city %>)</option>
+              <% }) %>
+            </select>
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Mã khuyến mãi (thử: <code>VIETBUS10</code>, <code>NHOM7UMT</code>)</label>
+            <div class="input-group input-group-sm">
+              <input type="text" name="promotion_code" id="promoCodeInput" class="form-control text-uppercase" placeholder="Nhập mã ưu đãi..." />
+              <button type="button" id="applyPromoBtn" class="btn btn-outline-primary">Áp dụng</button>
+            </div>
+            <div id="promoMsg" class="small mt-1"></div>
+          </div>
+
+          <hr />
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">Họ tên hành khách / liên hệ <span class="text-danger">*</span></label>
+            <input type="text" name="contact_name" class="form-control" required value="<%= currentUser ? currentUser.full_name : '' %>" placeholder="Nguyễn Văn A" />
+          </div>
+          <div class="row g-2 mb-3">
+            <div class="col-6">
+              <label class="form-label small fw-semibold">Số điện thoại <span class="text-danger">*</span></label>
+              <input type="text" name="contact_phone" class="form-control" required value="<%= currentUser ? (currentUser.phone || '') : '' %>" placeholder="0901234567" />
+            </div>
+            <div class="col-6">
+              <label class="form-label small fw-semibold">Email nhận vé <span class="text-danger">*</span></label>
+              <input type="email" name="contact_email" class="form-control" required value="<%= currentUser ? currentUser.email : '' %>" placeholder="email@example.com" />
+            </div>
+          </div>
+
+          <button type="submit" id="submitBookingBtn" class="btn btn-primary btn-lg w-100 fw-bold" disabled>
+            Giữ ghế (<%= holdMinutes %> phút) & Thanh toán
+          </button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const tripId = <%= trip.id %>;
+    const unitPrice = <%= trip.price %>;
+    const selected = new Set();
+    let currentDiscount = 0;
+
+    const formatVnd = (n) => Number(n || 0).toLocaleString('vi-VN') + ' đ';
+
+    function updateSummary() {
+      const list = Array.from(selected).sort();
+      const subtotal = list.length * unitPrice;
+      const total = Math.max(0, subtotal - currentDiscount);
+      document.getElementById('selectedSeatsInput').value = list.join(',');
+      document.getElementById('selectedSeatsLabel').textContent = list.length ? list.join(', ') : 'Chưa chọn ghế';
+      document.getElementById('subtotalLabel').textContent = formatVnd(subtotal);
+      document.getElementById('discountLabel').textContent = currentDiscount > 0 ? '-' + formatVnd(currentDiscount) : '0 đ';
+      document.getElementById('totalLabel').textContent = formatVnd(total);
+      document.getElementById('submitBookingBtn').disabled = list.length === 0;
+    }
+
+    document.querySelectorAll('.seat-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        if (btn.disabled) return;
+        const code = btn.dataset.seat;
+        if (selected.has(code)) {
+          selected.delete(code);
+          btn.classList.remove('selected');
+        } else {
+          if (selected.size >= 6) {
+            alert('Bạn chỉ được chọn tối đa 6 ghế mỗi đơn.');
+            return;
+          }
+          selected.add(code);
+          btn.classList.add('selected');
+        }
+        currentDiscount = 0;
+        document.getElementById('promoMsg').textContent = '';
+        updateSummary();
+      });
+    });
+
+    document.getElementById('applyPromoBtn').addEventListener('click', async () => {
+      const code = document.getElementById('promoCodeInput').value.trim();
+      const subtotal = selected.size * unitPrice;
+      const msgEl = document.getElementById('promoMsg');
+      if (!code || subtotal <= 0) {
+        msgEl.className = 'small mt-1 text-danger';
+        msgEl.textContent = 'Vui lòng chọn ghế và nhập mã khuyến mãi.';
+        return;
+      }
+      const res = await fetch(`/api/promotions/validate?code=${encodeURIComponent(code)}&subtotal=${subtotal}`);
+      const data = await res.json();
+      if (data.ok) {
+        currentDiscount = data.discount;
+        msgEl.className = 'small mt-1 text-success fw-semibold';
+        msgEl.textContent = data.message;
+      } else {
+        currentDiscount = 0;
+        msgEl.className = 'small mt-1 text-danger';
+        msgEl.textContent = data.message || 'Mã không hợp lệ.';
+      }
+      updateSummary();
+    });
+
+    // Polling trạng thái ghế thời gian thực mỗi 4 giây
+    async function refreshSeats() {
+      try {
+        const res = await fetch(`/api/trips/${tripId}/seats`);
+        const data = await res.json();
+        if (!data.ok) return;
+        document.getElementById('availCount').textContent = data.availableSeats;
+        const map = data.seatStatus || {};
+        document.querySelectorAll('.seat-btn').forEach((btn) => {
+          const code = btn.dataset.seat;
+          const st = map[code];
+          btn.classList.remove('held', 'sold');
+          if (st === 'held' || st === 'sold') {
+            btn.classList.add(st);
+            btn.disabled = true;
+            if (selected.has(code)) {
+              selected.delete(code);
+              btn.classList.remove('selected');
+              updateSummary();
+            }
+          } else {
+            btn.disabled = false;
+          }
+        });
+      } catch (_) {}
+    }
+
+    setInterval(refreshSeats, 4000);
+    updateSummary();
+  });
+</script>

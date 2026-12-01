@@ -1,0 +1,32 @@
+{
+  "name": "bus-ticket-booking-system",
+  "version": "1.0.0",
+  "description": "Bus Ticket Booking System - Nền tảng đặt vé xe khách liên tỉnh tại Việt Nam (Nhóm 7 - TH1.2)",
+  "main": "src/server.js",
+  "scripts": {
+    "start": "node src/server.js",
+    "dev": "node --watch src/server.js",
+    "dev:local": "cross-env USE_PGLITE=true node src/server.js",
+    "db:init": "node src/db/init.js",
+    "db:seed": "node src/db/seed.js",
+    "test": "node tests/integration.test.js"
+  },
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "cookie-parser": "^1.4.7",
+    "dotenv": "^16.4.7",
+    "ejs": "^3.1.10",
+    "express": "^4.21.2",
+    "express-rate-limit": "^7.5.0",
+    "express-session": "^1.18.1",
+    "helmet": "^8.0.0",
+    "nodemailer": "^6.9.16",
+    "pg": "^8.13.1",
+    "qrcode": "^1.5.4",
+    "uuid": "^11.0.3"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "^0.2.15",
+    "cross-env": "^7.0.3"
+  }
+}

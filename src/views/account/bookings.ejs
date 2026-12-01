@@ -1,0 +1,58 @@
+<div class="container py-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <h4 class="fw-bold mb-0"><i class="bi bi-ticket-perforated text-primary me-2"></i>Lịch sử đặt vé của tôi</h4>
+    <a href="/trips/search" class="btn btn-primary btn-sm">Đặt chuyến mới</a>
+  </div>
+
+  <% if (!bookings.length) { %>
+    <div class="alert alert-info">Bạn chưa có đơn đặt vé nào. <a href="/trips/search">Tìm chuyến ngay</a>!</div>
+  <% } else { %>
+    <div class="table-responsive bg-white shadow-sm rounded-4 p-3">
+      <table class="table align-middle mb-0">
+        <thead class="table-light">
+          <tr>
+            <th>Mã đặt chỗ</th>
+            <th>Tuyến / Khởi hành</th>
+            <th>Ghế</th>
+            <th>Tổng tiền</th>
+            <th>Trạng thái</th>
+            <th class="text-end">Thao tác</th>
+          </tr>
+        </thead>
+        <tbody>
+          <% bookings.forEach(b => {
+            const st = fmt.bookingStatusBadge(b.status);
+            const hoursLeft = (new Date(b.departure_time).getTime() - Date.now()) / 3600000;
+            const canCancel = b.status === 'pending' || (b.status === 'paid' && hoursLeft >= cancelHoursBefore);
+          %>
+            <tr>
+              <td class="fw-bold text-primary"><%= b.booking_code %></td>
+              <td>
+                <div class="fw-semibold"><%= b.route_name %></div>
+                <small class="text-muted"><%= fmt.formatDateTime(b.departure_time) %></small>
+              </td>
+              <td><span class="badge bg-light text-dark border"><%= b.seats %></span></td>
+              <td class="fw-semibold"><%= fmt.formatVnd(b.total_amount) %></td>
+              <td><span class="badge <%= st.cls %>"><%= st.label %></span></td>
+              <td class="text-end">
+                <% if (b.status === 'pending') { %>
+                  <a href="/payment/<%= b.booking_code %>" class="btn btn-sm btn-warning">Thanh toán</a>
+                <% } %>
+                <% if (b.status === 'paid') { %>
+                  <a href="/tickets/<%= b.booking_code %>" class="btn btn-sm btn-success">Vé QR</a>
+                <% } %>
+                <% if (canCancel) { %>
+                  <form action="/bookings/<%= b.booking_code %>/cancel" method="POST" class="d-inline" onsubmit="return confirm('Xác nhận hủy đơn <%= b.booking_code %>?')">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                    <input type="hidden" name="redirect_to" value="account" />
+                    <button class="btn btn-sm btn-outline-danger">Hủy vé</button>
+                  </form>
+                <% } %>
+              </td>
+            </tr>
+          <% }) %>
+        </tbody>
+      </table>
+    </div>
+  <% } %>
+</div>

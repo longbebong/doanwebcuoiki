@@ -1,0 +1,186 @@
+<div class="container py-4">
+  <div class="card border-0 shadow-sm rounded-4 p-3 mb-4">
+    <form id="tripFilterForm" action="/trips/search" method="GET" class="row g-2 align-items-end">
+      <div class="col-md-3 autocomplete-box">
+        <label class="form-label small fw-semibold">Điểm đi</label>
+        <input type="text" name="from" id="fFrom" value="<%= filters.from %>" class="form-control station-autocomplete" placeholder="VD: TP. Hồ Chí Minh" autocomplete="off" />
+        <div class="autocomplete-list"></div>
+      </div>
+      <div class="col-md-3 autocomplete-box">
+        <label class="form-label small fw-semibold">Điểm đến</label>
+        <input type="text" name="to" id="fTo" value="<%= filters.to %>" class="form-control station-autocomplete" placeholder="VD: Đà Lạt" autocomplete="off" />
+        <div class="autocomplete-list"></div>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small fw-semibold">Ngày đi</label>
+        <input type="date" name="date" id="fDate" value="<%= filters.date %>" class="form-control" />
+      </div>
+      <div class="col-md-2">
+        <label class="form-label small fw-semibold">Sắp xếp</label>
+        <select name="sort" id="fSort" class="form-select ajax-filter">
+          <option value="departure_asc" <%= filters.sort === 'departure_asc' ? 'selected' : '' %>>Giờ chạy sớm nhất</option>
+          <option value="departure_desc" <%= filters.sort === 'departure_desc' ? 'selected' : '' %>>Giờ chạy muộn nhất</option>
+          <option value="price_asc" <%= filters.sort === 'price_asc' ? 'selected' : '' %>>Giá tăng dần</option>
+          <option value="price_desc" <%= filters.sort === 'price_desc' ? 'selected' : '' %>>Giá giảm dần</option>
+          <option value="seats_desc" <%= filters.sort === 'seats_desc' ? 'selected' : '' %>>Nhiều ghế trống nhất</option>
+        </select>
+      </div>
+      <div class="col-md-2">
+        <button type="submit" class="btn btn-primary w-100 fw-semibold"><i class="bi bi-search me-1"></i>Tìm kiếm</button>
+      </div>
+    </form>
+  </div>
+
+  <div class="row g-4">
+    <!-- Bộ lọc bên trái (cập nhật AJAX) -->
+    <div class="col-lg-3">
+      <div class="card border-0 shadow-sm rounded-4 p-3">
+        <h6 class="fw-bold mb-3"><i class="bi bi-funnel me-1"></i>Bộ lọc nhanh (AJAX)</h6>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Loại xe</label>
+          <select id="fVehicleType" class="form-select form-select-sm ajax-filter">
+            <option value="">Tất cả loại xe</option>
+            <option value="sleeper" <%= filters.vehicleType === 'sleeper' ? 'selected' : '' %>>Giường nằm</option>
+            <option value="limousine" <%= filters.vehicleType === 'limousine' ? 'selected' : '' %>>Limousine VIP</option>
+            <option value="seater" <%= filters.vehicleType === 'seater' ? 'selected' : '' %>>Ghế ngồi</option>
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Khung giờ khởi hành</label>
+          <select id="fTimeSlot" class="form-select form-select-sm ajax-filter">
+            <option value="">Mọi khung giờ</option>
+            <option value="morning" <%= filters.timeSlot === 'morning' ? 'selected' : '' %>>Buổi sáng (05:00 - 11:59)</option>
+            <option value="afternoon" <%= filters.timeSlot === 'afternoon' ? 'selected' : '' %>>Buổi chiều (12:00 - 17:59)</option>
+            <option value="evening" <%= filters.timeSlot === 'evening' ? 'selected' : '' %>>Buổi tối/đêm (18:00 - 04:59)</option>
+          </select>
+        </div>
+        <div class="mb-3">
+          <label class="form-label small fw-semibold">Giá tối đa (VNĐ)</label>
+          <input type="number" id="fMaxPrice" value="<%= filters.maxPrice %>" step="50000" class="form-control form-control-sm ajax-filter" placeholder="VD: 350000" />
+        </div>
+        <button type="button" id="btnResetFilters" class="btn btn-outline-secondary btn-sm w-100">Xóa bộ lọc</button>
+      </div>
+    </div>
+
+    <!-- Kết quả chuyến -->
+    <div class="col-lg-9">
+      <div class="d-flex justify-content-between align-items-center mb-3">
+        <div class="fw-semibold">Tìm thấy <span id="tripCount" class="text-primary"><%= trips.length %></span> chuyến xe phù hợp</div>
+        <span id="ajaxStatus" class="small text-muted"></span>
+      </div>
+
+      <div id="tripResultsList" class="d-flex flex-column gap-3">
+        <% if (!trips.length) { %>
+          <div class="alert alert-warning">Không tìm thấy chuyến xe phù hợp với tiêu chí lọc. Hãy thử xóa ngày hoặc đổi tuyến!</div>
+        <% } %>
+        <% trips.forEach(t => { %>
+          <div class="card border-0 shadow-sm rounded-4">
+            <div class="card-body">
+              <div class="row align-items-center g-3">
+                <div class="col-md-8">
+                  <div class="d-flex align-items-center gap-2 mb-1">
+                    <span class="badge bg-primary-subtle text-primary"><%= fmt.vehicleTypeLabel(t.vehicle_type) %></span>
+                    <span class="small text-muted">Mã chuyến: <%= t.trip_code %></span>
+                  </div>
+                  <h5 class="fw-bold mb-1"><%= t.route_name %></h5>
+                  <div class="d-flex flex-wrap gap-3 small mb-2">
+                    <span><i class="bi bi-clock text-primary me-1"></i><strong><%= fmt.formatDateTime(t.departure_time) %></strong> → <%= fmt.formatTime(t.arrival_time) %></span>
+                    <span><i class="bi bi-truck-front me-1"></i><%= t.bus_name %> (<%= t.license_plate %>)</span>
+                  </div>
+                  <div class="small text-muted">
+                    <i class="bi bi-geo-alt me-1"></i><%= t.origin_station %> → <%= t.dest_station %>
+                  </div>
+                </div>
+                <div class="col-md-4 text-md-end">
+                  <div class="fs-4 fw-bold text-danger"><%= fmt.formatVnd(t.price) %></div>
+                  <div class="small text-success fw-semibold mb-2">Còn <%= t.available_seats %> / <%= t.total_seats %> ghế trống</div>
+                  <div class="d-flex justify-content-md-end gap-2">
+                    <a href="/trips/<%= t.id %>" class="btn btn-outline-secondary btn-sm">Chi tiết</a>
+                    <a href="/trips/<%= t.id %>/book" class="btn btn-primary btn-sm fw-semibold <%= t.available_seats <= 0 ? 'disabled' : '' %>">Chọn ghế</a>
+                  </div>
+                </div>
+              </div>
+            </div>
+          </div>
+        <% }) %>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const vehicleLabels = { sleeper: 'Giường nằm', limousine: 'Limousine VIP', seater: 'Ghế ngồi' };
+    const formatVnd = (n) => Number(n || 0).toLocaleString('vi-VN') + ' đ';
+    const formatDT = (d) => new Date(d).toLocaleString('vi-VN', { hour: '2-digit', minute: '2-digit', day: '2-digit', month: '2-digit', year: 'numeric' });
+    const formatT = (d) => new Date(d).toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
+
+    async function fetchFilteredTrips() {
+      const statusEl = document.getElementById('ajaxStatus');
+      statusEl.textContent = 'Đang cập nhật kết quả...';
+      const params = new URLSearchParams({
+        from: document.getElementById('fFrom').value,
+        to: document.getElementById('fTo').value,
+        date: document.getElementById('fDate').value,
+        sort: document.getElementById('fSort').value,
+        vehicleType: document.getElementById('fVehicleType').value,
+        timeSlot: document.getElementById('fTimeSlot').value,
+        maxPrice: document.getElementById('fMaxPrice').value,
+      });
+      try {
+        const res = await fetch('/api/trips/search?' + params.toString());
+        const data = await res.json();
+        document.getElementById('tripCount').textContent = data.count;
+        const container = document.getElementById('tripResultsList');
+        if (!data.trips || !data.trips.length) {
+          container.innerHTML = '<div class="alert alert-warning">Không tìm thấy chuyến xe phù hợp với tiêu chí lọc.</div>';
+        } else {
+          container.innerHTML = data.trips.map((t) => `
+            <div class="card border-0 shadow-sm rounded-4">
+              <div class="card-body">
+                <div class="row align-items-center g-3">
+                  <div class="col-md-8">
+                    <div class="d-flex align-items-center gap-2 mb-1">
+                      <span class="badge bg-primary-subtle text-primary">${vehicleLabels[t.vehicle_type] || t.vehicle_type}</span>
+                      <span class="small text-muted">Mã chuyến: ${t.trip_code}</span>
+                    </div>
+                    <h5 class="fw-bold mb-1">${t.route_name}</h5>
+                    <div class="d-flex flex-wrap gap-3 small mb-2">
+                      <span><i class="bi bi-clock text-primary me-1"></i><strong>${formatDT(t.departure_time)}</strong> → ${formatT(t.arrival_time)}</span>
+                      <span><i class="bi bi-truck-front me-1"></i>${t.bus_name} (${t.license_plate})</span>
+                    </div>
+                    <div class="small text-muted"><i class="bi bi-geo-alt me-1"></i>${t.origin_station} → ${t.dest_station}</div>
+                  </div>
+                  <div class="col-md-4 text-md-end">
+                    <div class="fs-4 fw-bold text-danger">${formatVnd(t.price)}</div>
+                    <div class="small text-success fw-semibold mb-2">Còn ${t.available_seats} / ${t.total_seats} ghế trống</div>
+                    <div class="d-flex justify-content-md-end gap-2">
+                      <a href="/trips/${t.id}" class="btn btn-outline-secondary btn-sm">Chi tiết</a>
+                      <a href="/trips/${t.id}/book" class="btn btn-primary btn-sm fw-semibold ${t.available_seats <= 0 ? 'disabled' : ''}">Chọn ghế</a>
+                    </div>
+                  </div>
+                </div>
+              </div>
+            </div>
+          `).join('');
+        }
+        statusEl.textContent = 'Đã cập nhật (AJAX)';
+      } catch (_) {
+        statusEl.textContent = 'Lỗi tải dữ liệu';
+      }
+    }
+
+    document.querySelectorAll('.ajax-filter').forEach((el) => {
+      el.addEventListener('change', fetchFilteredTrips);
+    });
+    document.getElementById('tripFilterForm').addEventListener('submit', (e) => {
+      e.preventDefault();
+      fetchFilteredTrips();
+    });
+    document.getElementById('btnResetFilters').addEventListener('click', () => {
+      ['fFrom', 'fTo', 'fDate', 'fVehicleType', 'fTimeSlot', 'fMaxPrice'].forEach((id) => (document.getElementById(id).value = ''));
+      document.getElementById('fSort').value = 'departure_asc';
+      fetchFilteredTrips();
+    });
+  });
+</script>

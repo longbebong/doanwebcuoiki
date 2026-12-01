@@ -1,0 +1,134 @@
+<div class="row g-4 mb-4">
+  <!-- Tạo 1 chuyến -->
+  <div class="col-lg-6">
+    <div class="card border-0 shadow-sm rounded-4 p-3 h-100">
+      <h6 class="fw-bold mb-3">Tạo chuyến xe mới</h6>
+      <form action="/admin/trips/create" method="POST" class="row g-2">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+        <div class="col-md-6">
+          <label class="form-label small">Tuyến đường</label>
+          <select name="route_id" class="form-select form-select-sm" required>
+            <% routes.forEach(r => { %><option value="<%= r.id %>"><%= r.code %> — <%= r.name %></option><% }) %>
+          </select>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label small">Gán xe (để trống = bản nháp)</label>
+          <select name="bus_id" class="form-select form-select-sm">
+            <option value="">-- Chưa gán xe (draft) --</option>
+            <% buses.forEach(b => { %><option value="<%= b.id %>"><%= b.name %> (<%= b.license_plate %> - <%= b.total_seats %> chỗ)</option><% }) %>
+          </select>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label small">Giờ khởi hành</label>
+          <input type="datetime-local" name="departure_time" class="form-control form-control-sm" required />
+        </div>
+        <div class="col-md-6">
+          <label class="form-label small">Giá vé (VNĐ)</label>
+          <input type="number" name="price" class="form-control form-control-sm" value="290000" required />
+        </div>
+        <div class="col-12">
+          <div class="form-check small">
+            <input class="form-check-input" type="checkbox" name="activate_now" id="actNow" checked />
+            <label class="form-check-label" for="actNow">Mở bán ngay (active) nếu đã đủ xe & điểm dừng</label>
+          </div>
+        </div>
+        <div class="col-12"><button class="btn btn-primary btn-sm">Tạo chuyến</button></div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Lập lịch hàng loạt -->
+  <div class="col-lg-6">
+    <div class="card border-0 shadow-sm rounded-4 p-3 h-100">
+      <h6 class="fw-bold mb-3">Lập lịch chạy hàng loạt theo ngày</h6>
+      <form action="/admin/trips/schedule-batch" method="POST" class="row g-2">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+        <div class="col-md-6">
+          <label class="form-label small">Tuyến đường</label>
+          <select name="route_id" class="form-select form-select-sm" required>
+            <% routes.forEach(r => { %><option value="<%= r.id %>"><%= r.code %> — <%= r.name %></option><% }) %>
+          </select>
+        </div>
+        <div class="col-md-6">
+          <label class="form-label small">Xe vận hành</label>
+          <select name="bus_id" class="form-select form-select-sm" required>
+            <% buses.forEach(b => { %><option value="<%= b.id %>"><%= b.name %> (<%= b.license_plate %>)</option><% }) %>
+          </select>
+        </div>
+        <div class="col-md-4"><label class="form-label small">Từ ngày</label><input type="date" name="start_date" class="form-control form-control-sm" required /></div>
+        <div class="col-md-3"><label class="form-label small">Số ngày</label><input type="number" name="days_count" class="form-control form-control-sm" value="5" min="1" max="14" /></div>
+        <div class="col-md-2"><label class="form-label small">Giờ chạy</label><input type="time" name="departure_hour" class="form-control form-control-sm" value="08:00" /></div>
+        <div class="col-md-3"><label class="form-label small">Giá vé</label><input type="number" name="price" class="form-control form-control-sm" value="290000" /></div>
+        <div class="col-12 mt-2"><button class="btn btn-success btn-sm">Tạo lịch hàng loạt</button></div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<!-- Danh sách chuyến & Vòng đời Trip Lifecycle -->
+<div class="card border-0 shadow-sm rounded-4 p-3">
+  <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+    <h6 class="fw-bold mb-0">Danh sách chuyến & Điều khiển vòng đời (draft → active → departed → completed / cancelled)</h6>
+    <div class="btn-group btn-group-sm">
+      <a href="/admin/trips" class="btn <%= !statusFilter ? 'btn-primary' : 'btn-outline-secondary' %>">Tất cả</a>
+      <a href="/admin/trips?status=draft" class="btn <%= statusFilter === 'draft' ? 'btn-primary' : 'btn-outline-secondary' %>">Nháp</a>
+      <a href="/admin/trips?status=active" class="btn <%= statusFilter === 'active' ? 'btn-primary' : 'btn-outline-secondary' %>">Mở bán</a>
+      <a href="/admin/trips?status=departed" class="btn <%= statusFilter === 'departed' ? 'btn-primary' : 'btn-outline-secondary' %>">Xuất bến</a>
+      <a href="/admin/trips?status=completed" class="btn <%= statusFilter === 'completed' ? 'btn-primary' : 'btn-outline-secondary' %>">Hoàn thành</a>
+      <a href="/admin/trips?status=cancelled" class="btn <%= statusFilter === 'cancelled' ? 'btn-primary' : 'btn-outline-secondary' %>">Đã hủy</a>
+    </div>
+  </div>
+
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0">
+      <thead class="table-light">
+        <tr><th>Mã chuyến</th><th>Tuyến / Giờ chạy</th><th>Xe / Điểm dừng</th><th>Vé bán</th><th>Trạng thái</th><th class="text-end">Chuyển trạng thái</th></tr>
+      </thead>
+      <tbody>
+        <% trips.forEach(t => { const st = fmt.tripStatusBadge(t.status); %>
+          <tr>
+            <td><code><%= t.trip_code %></code></td>
+            <td>
+              <div class="fw-semibold"><%= t.route_name %></div>
+              <small class="text-muted"><%= fmt.formatDateTime(t.departure_time) %> • <%= fmt.formatVnd(t.price) %></small>
+            </td>
+            <td class="small">
+              <%= t.bus_name ? `${t.bus_name} (${t.license_plate})` : '<span class="text-danger">Chưa gán xe</span>' %>
+              <div class="text-muted"><%= t.stop_count %> điểm dừng</div>
+            </td>
+            <td><%= t.sold_seats %> / <%= t.total_seats || 0 %></td>
+            <td><span class="badge <%= st.cls %>"><%= st.label %></span></td>
+            <td class="text-end">
+              <% if (t.status === 'draft') { %>
+                <form action="/admin/trips/<%= t.id %>/transition" method="POST" class="d-inline">
+                  <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                  <input type="hidden" name="next_status" value="active" />
+                  <button class="btn btn-sm btn-success">Mở bán (active)</button>
+                </form>
+              <% } else if (t.status === 'active') { %>
+                <form action="/admin/trips/<%= t.id %>/transition" method="POST" class="d-inline">
+                  <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                  <input type="hidden" name="next_status" value="departed" />
+                  <button class="btn btn-sm btn-info text-dark">Xuất bến</button>
+                </form>
+                <form action="/admin/trips/<%= t.id %>/transition" method="POST" class="d-inline" onsubmit="return confirm('Hủy chuyến sẽ tự động hoàn tiền 100% cho toàn bộ vé đã mua. Xác nhận?')">
+                  <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                  <input type="hidden" name="next_status" value="cancelled" />
+                  <button class="btn btn-sm btn-outline-danger">Hủy chuyến</button>
+                </form>
+              <% } else if (t.status === 'departed') { %>
+                <form action="/admin/trips/<%= t.id %>/transition" method="POST" class="d-inline">
+                  <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                  <input type="hidden" name="next_status" value="completed" />
+                  <button class="btn btn-sm btn-primary">Hoàn thành</button>
+                </form>
+              <% } else { %>
+                <span class="small text-muted">—</span>
+              <% } %>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</div>

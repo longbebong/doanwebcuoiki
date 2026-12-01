@@ -1,0 +1,14 @@
+<div class="max-w-4xl mx-auto">
+  <h1 class="text-3xl font-bold text-slate-900 mb-2">Chính sách & Quy định</h1>
+  <p class="text-slate-600 mb-8">Các chính sách hủy vé, hoàn tiền, vận chuyển hành khách và bảo mật thông tin.</p>
+
+  <div class="space-y-6">
+    <% policies.forEach(p => { %>
+      <section class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
+        <h2 class="text-xl font-bold text-blue-700 mb-3"><%= p.title %></h2>
+        <div class="text-sm text-slate-700 leading-relaxed whitespace-pre-line"><%= p.content %></div>
+        <div class="text-xs text-slate-400 mt-4">Cập nhật gần nhất: <%= fmt.formatDate(p.updated_at) %></div>
+      </section>
+    <% }) %>
+  </div>
+</div>

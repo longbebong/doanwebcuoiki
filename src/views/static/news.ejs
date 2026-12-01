@@ -1,0 +1,50 @@
+<div class="mb-8">
+  <h1 class="text-3xl font-bold text-slate-900 mb-2">Tin tức & Chương trình Khuyến mãi</h1>
+  <p class="text-slate-600">Cập nhật tuyến xe mới, cẩm nang du lịch và mã ưu đãi mới nhất từ ViệtBus Express.</p>
+</div>
+
+<% if (promotions.length) { %>
+<section class="mb-10">
+  <h2 class="text-xl font-bold text-slate-900 mb-4">🎁 Mã khuyến mãi đang áp dụng</h2>
+  <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+    <% promotions.forEach(p => { %>
+      <div class="bg-amber-50 border border-amber-200 rounded-xl p-5 shadow-sm">
+        <div class="flex items-center justify-between mb-2">
+          <span class="bg-red-600 text-white text-xs font-bold px-2.5 py-1 rounded-md tracking-wider"><%= p.code %></span>
+          <span class="text-xs text-amber-800">Hạn: <%= fmt.formatDate(p.valid_to) %></span>
+        </div>
+        <h3 class="font-bold text-slate-900 mb-1"><%= p.title %></h3>
+        <p class="text-sm text-slate-700"><%= p.description %></p>
+      </div>
+    <% }) %>
+  </div>
+</section>
+<% } %>
+
+<div class="flex flex-wrap gap-2 mb-6">
+  <a href="/tin-tuc" class="px-4 py-1.5 rounded-full text-sm font-medium <%= !activeCategory ? 'bg-blue-600 text-white' : 'bg-white border text-slate-700 hover:bg-slate-100' %>">Tất cả</a>
+  <a href="/tin-tuc?category=news" class="px-4 py-1.5 rounded-full text-sm font-medium <%= activeCategory === 'news' ? 'bg-blue-600 text-white' : 'bg-white border text-slate-700 hover:bg-slate-100' %>">Tin tức</a>
+  <a href="/tin-tuc?category=promotion" class="px-4 py-1.5 rounded-full text-sm font-medium <%= activeCategory === 'promotion' ? 'bg-blue-600 text-white' : 'bg-white border text-slate-700 hover:bg-slate-100' %>">Khuyến mãi</a>
+  <a href="/tin-tuc?category=guide" class="px-4 py-1.5 rounded-full text-sm font-medium <%= activeCategory === 'guide' ? 'bg-blue-600 text-white' : 'bg-white border text-slate-700 hover:bg-slate-100' %>">Hướng dẫn</a>
+</div>
+
+<div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+  <% articles.forEach(a => { %>
+    <article class="bg-white rounded-2xl overflow-hidden shadow-sm border border-slate-100 flex flex-col">
+      <% if (a.image_url) { %>
+        <img src="<%= a.image_url %>" alt="<%= a.title %>" class="h-44 w-full object-cover" />
+      <% } %>
+      <div class="p-5 flex-1 flex flex-col justify-between">
+        <div>
+          <span class="text-xs text-blue-600 font-semibold uppercase"><%= a.category %></span>
+          <h3 class="font-bold text-lg text-slate-900 mt-1 mb-2"><%= a.title %></h3>
+          <p class="text-sm text-slate-600 mb-4"><%= a.summary %></p>
+        </div>
+        <div class="flex items-center justify-between text-xs text-slate-500 pt-3 border-t">
+          <span><%= fmt.formatDate(a.published_at) %></span>
+          <a href="/tin-tuc/<%= a.slug %>" class="text-blue-600 font-semibold hover:underline">Xem chi tiết →</a>
+        </div>
+      </div>
+    </article>
+  <% }) %>
+</div>

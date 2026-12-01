@@ -1,0 +1,66 @@
+<div class="container py-4">
+  <div class="d-flex justify-content-between align-items-center mb-3 no-print">
+    <h4 class="fw-bold mb-0"><i class="bi bi-ticket-detailed text-success me-2"></i>Vé điện tử ViệtBus Express</h4>
+    <div class="d-flex gap-2">
+      <button onclick="window.print()" class="btn btn-primary btn-sm"><i class="bi bi-printer me-1"></i>In vé / Lưu PDF</button>
+      <a href="/lookup?code=<%= booking.booking_code %>" class="btn btn-outline-secondary btn-sm">Chi tiết đơn</a>
+    </div>
+  </div>
+
+  <div class="card border-0 shadow rounded-4 overflow-hidden">
+    <div class="bg-primary text-white p-4 d-flex justify-content-between align-items-center flex-wrap gap-2">
+      <div>
+        <div class="small opacity-75">VÉ XE KHÁCH ĐIỆN TỬ</div>
+        <h3 class="fw-bold mb-0"><%= booking.route_name %></h3>
+        <div class="small">Chuyến: <%= booking.trip_code %> • <%= booking.bus_name %> (<%= booking.license_plate %>)</div>
+      </div>
+      <div class="text-end">
+        <div class="small opacity-75">MÃ ĐẶT CHỖ</div>
+        <div class="fs-3 fw-bold"><%= booking.booking_code %></div>
+        <span class="badge bg-light text-dark"><%= fmt.bookingStatusBadge(booking.status).label %></span>
+      </div>
+    </div>
+
+    <div class="card-body p-4">
+      <div class="row g-3 mb-4 small">
+        <div class="col-md-4">
+          <div class="text-muted">Khởi hành</div>
+          <div class="fw-bold fs-6"><%= fmt.formatDateTime(booking.departure_time) %></div>
+          <div><%= booking.pickup_name || booking.origin_station %></div>
+        </div>
+        <div class="col-md-4">
+          <div class="text-muted">Dự kiến đến</div>
+          <div class="fw-bold fs-6"><%= fmt.formatDateTime(booking.arrival_time) %></div>
+          <div><%= booking.dropoff_name || booking.dest_station %></div>
+        </div>
+        <div class="col-md-4">
+          <div class="text-muted">Thông tin liên hệ</div>
+          <div class="fw-bold"><%= booking.contact_name %></div>
+          <div><%= booking.contact_phone %> • <%= booking.contact_email %></div>
+        </div>
+      </div>
+
+      <h6 class="fw-bold mb-3">Danh sách vé & Mã QR soát vé lên xe (<%= tickets.length %> vé)</h6>
+      <div class="row g-3">
+        <% tickets.forEach(tk => { const tst = fmt.bookingStatusBadge(tk.status); %>
+          <div class="col-md-6">
+            <div class="border rounded-4 p-3 d-flex align-items-center gap-3 bg-light">
+              <img src="<%= tk.qrDataUrl %>" alt="QR <%= tk.ticket_code %>" class="rounded bg-white p-1 border" style="width:110px;height:110px;" />
+              <div class="small">
+                <div class="fw-bold text-primary fs-6">Ghế <%= tk.seat_code %></div>
+                <div><strong>Mã vé:</strong> <code><%= tk.ticket_code %></code></div>
+                <div><strong>Hành khách:</strong> <%= tk.passenger_name %></div>
+                <div><strong>Giá vé:</strong> <%= fmt.formatVnd(tk.price) %></div>
+                <div class="mt-1"><span class="badge <%= tst.cls %>"><%= tst.label %></span></div>
+              </div>
+            </div>
+          </div>
+        <% }) %>
+      </div>
+
+      <div class="alert alert-light border mt-4 mb-0 small">
+        <strong>Lưu ý:</strong> Quý khách vui lòng có mặt tại điểm đón trước giờ xe chạy ít nhất 20 phút và xuất trình mã QR này cho nhân viên soát vé (check-in).
+      </div>
+    </div>
+  </div>
+</div>

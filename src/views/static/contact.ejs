@@ -1,0 +1,30 @@
+<div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-8">
+  <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
+    <div class="text-sm text-slate-500">Tổng đài đặt vé (24/7)</div>
+    <div class="text-2xl font-bold text-blue-600 mt-1">1900 6067</div>
+  </div>
+  <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
+    <div class="text-sm text-slate-500">Email hỗ trợ</div>
+    <div class="text-xl font-bold text-slate-900 mt-1">hotro@vietbus.vn</div>
+  </div>
+  <div class="bg-white rounded-2xl p-6 shadow-sm border border-slate-100">
+    <div class="text-sm text-slate-500">Giờ phục vụ tại bến</div>
+    <div class="text-xl font-bold text-emerald-600 mt-1">05:00 – 23:30 hằng ngày</div>
+  </div>
+</div>
+
+<h2 class="text-2xl font-bold text-slate-900 mb-4">Hệ thống bến xe & văn phòng</h2>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+  <% stations.forEach(s => { %>
+    <div class="bg-white rounded-xl p-5 shadow-sm border border-slate-100">
+      <div class="flex justify-between items-start">
+        <h3 class="font-bold text-slate-900"><%= s.name %></h3>
+        <span class="text-xs bg-slate-100 text-slate-700 px-2 py-0.5 rounded"><%= s.city %></span>
+      </div>
+      <p class="text-sm text-slate-600 mt-2">📍 <%= s.address %></p>
+      <% if (s.phone) { %>
+        <p class="text-sm text-blue-600 mt-1">☎ <%= s.phone %></p>
+      <% } %>
+    </div>
+  <% }) %>
+</div>

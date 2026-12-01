@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="csrf-token" content="<%= csrfToken %>" />
+  <title><%= title %> | ViệtBus Express</title>
+  <!-- Các trang tĩnh sử dụng Tailwind CSS theo đúng yêu cầu đề bài -->
+  <script src="https://cdn.tailwindcss.com"></script>
+</head>
+<body class="bg-slate-50 text-slate-800 min-h-screen flex flex-col">
+  <header class="bg-blue-600 text-white shadow">
+    <div class="max-w-6xl mx-auto px-4 py-3 flex flex-wrap items-center justify-between gap-3">
+      <a href="/" class="text-xl font-bold tracking-tight flex items-center gap-2">
+        <span>🚌</span> ViệtBus Express
+      </a>
+      <nav class="flex flex-wrap items-center gap-4 text-sm font-medium">
+        <a href="/" class="hover:text-blue-200">Trang chủ</a>
+        <a href="/trips/search" class="hover:text-blue-200">Tìm chuyến</a>
+        <a href="/lookup" class="hover:text-blue-200">Tra cứu vé</a>
+        <a href="/gioi-thieu" class="<%= currentPath === '/gioi-thieu' ? 'underline font-semibold' : 'hover:text-blue-200' %>">Giới thiệu</a>
+        <a href="/tin-tuc" class="<%= currentPath.startsWith('/tin-tuc') ? 'underline font-semibold' : 'hover:text-blue-200' %>">Tin tức & KM</a>
+        <a href="/chinh-sach" class="<%= currentPath === '/chinh-sach' ? 'underline font-semibold' : 'hover:text-blue-200' %>">Chính sách</a>
+        <a href="/faq" class="<%= currentPath === '/faq' ? 'underline font-semibold' : 'hover:text-blue-200' %>">FAQ</a>
+        <a href="/lien-he" class="<%= currentPath === '/lien-he' ? 'underline font-semibold' : 'hover:text-blue-200' %>">Liên hệ</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="flex-1 max-w-6xl w-full mx-auto px-4 py-8">
+    <%- body %>
+  </main>
+
+  <footer class="bg-slate-900 text-slate-400 py-6 mt-12">
+    <div class="max-w-6xl mx-auto px-4 flex flex-wrap justify-between items-center gap-4 text-sm">
+      <div>© 2026 ViệtBus Express — Nhóm 7 (TH1.2). Trang tĩnh thiết kế bằng Tailwind CSS.</div>
+      <div class="flex gap-4">
+        <a href="/trips/search" class="hover:text-white">Đặt vé ngay</a>
+        <a href="/chinh-sach" class="hover:text-white">Chính sách</a>
+        <a href="/lien-he" class="hover:text-white">Liên hệ</a>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>

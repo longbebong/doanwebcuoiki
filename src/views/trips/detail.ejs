@@ -1,0 +1,99 @@
+<div class="container py-4">
+  <nav aria-label="breadcrumb">
+    <ol class="breadcrumb small">
+      <li class="breadcrumb-item"><a href="/">Trang chủ</a></li>
+      <li class="breadcrumb-item"><a href="/trips/search">Tìm chuyến</a></li>
+      <li class="breadcrumb-item active"><%= trip.trip_code %></li>
+    </ol>
+  </nav>
+
+  <div class="row g-4">
+    <div class="col-lg-8">
+      <div class="card border-0 shadow-sm rounded-4 mb-4">
+        <div class="card-body p-4">
+          <div class="d-flex justify-content-between align-items-start flex-wrap gap-2 mb-3">
+            <div>
+              <span class="badge bg-primary-subtle text-primary mb-1"><%= fmt.vehicleTypeLabel(trip.vehicle_type) %></span>
+              <h3 class="fw-bold mb-1"><%= trip.route_name %></h3>
+              <div class="text-muted small">Mã chuyến: <strong><%= trip.trip_code %></strong> • <%= trip.operator_name %></div>
+            </div>
+            <div class="text-end">
+              <div class="fs-3 fw-bold text-danger"><%= fmt.formatVnd(trip.price) %></div>
+              <span class="badge <%= fmt.tripStatusBadge(trip.status).cls %>"><%= fmt.tripStatusBadge(trip.status).label %></span>
+            </div>
+          </div>
+
+          <div class="row g-3 bg-light p-3 rounded-3 mb-3">
+            <div class="col-sm-6">
+              <div class="small text-muted">Khởi hành</div>
+              <div class="fw-bold"><%= fmt.formatDateTime(trip.departure_time) %></div>
+              <div class="small"><%= trip.origin_station %></div>
+            </div>
+            <div class="col-sm-6">
+              <div class="small text-muted">Dự kiến đến</div>
+              <div class="fw-bold"><%= fmt.formatDateTime(trip.arrival_time) %></div>
+              <div class="small"><%= trip.dest_station %></div>
+            </div>
+          </div>
+
+          <h6 class="fw-bold mt-4">Tiện ích trên xe (<%= trip.bus_name %> - <%= trip.license_plate %>)</h6>
+          <div class="d-flex flex-wrap gap-2 mb-4">
+            <% const amenities = Array.isArray(trip.amenities) ? trip.amenities : []; %>
+            <% amenities.forEach(a => { %>
+              <span class="badge bg-light text-dark border"><i class="bi bi-check2 text-success me-1"></i><%= a %></span>
+            <% }) %>
+          </div>
+
+          <h6 class="fw-bold">Lộ trình điểm đón & điểm trả</h6>
+          <ul class="list-group list-group-flush">
+            <% stops.forEach(s => { %>
+              <li class="list-group-item d-flex justify-content-between align-items-center px-0">
+                <div>
+                  <span class="badge bg-secondary me-2"><%= fmt.formatTime(s.scheduled_time) %></span>
+                  <strong><%= s.stop_name %></strong>
+                  <div class="small text-muted ms-5"><%= s.stop_address %> (<%= s.city %>)</div>
+                </div>
+                <span class="badge bg-info-subtle text-dark">
+                  <%= s.stop_role === 'pickup' ? 'Điểm đón' : s.stop_role === 'dropoff' ? 'Điểm trả' : 'Đón & Trả' %>
+                </span>
+              </li>
+            <% }) %>
+          </ul>
+        </div>
+      </div>
+
+      <div class="card border-0 shadow-sm rounded-4">
+        <div class="card-body p-4">
+          <h6 class="fw-bold mb-3">Chính sách áp dụng</h6>
+          <% policies.forEach(p => { %>
+            <div class="mb-3">
+              <div class="fw-semibold text-primary"><%= p.title %></div>
+              <p class="small text-muted mb-0" style="white-space: pre-line;"><%= p.content %></p>
+            </div>
+          <% }) %>
+        </div>
+      </div>
+    </div>
+
+    <div class="col-lg-4">
+      <div class="card border-0 shadow-sm rounded-4 sticky-top" style="top: 84px;">
+        <div class="card-body p-4">
+          <h5 class="fw-bold mb-3">Đặt vé chuyến này</h5>
+          <ul class="list-unstyled small mb-4">
+            <li class="mb-2"><i class="bi bi-grid text-primary me-2"></i>Loại xe: <strong><%= trip.layout_name %></strong></li>
+            <li class="mb-2"><i class="bi bi-person-check text-success me-2"></i>Ghế trống: <strong><%= trip.available_seats %> / <%= trip.total_seats %></strong></li>
+            <li class="mb-2"><i class="bi bi-stopwatch text-warning me-2"></i>Giữ ghế <strong>10 phút</strong> khi thanh toán</li>
+            <li><i class="bi bi-check-circle text-success me-2"></i>Hỗ trợ đặt vé không cần tài khoản</li>
+          </ul>
+          <% if (trip.status === 'active' && trip.available_seats > 0) { %>
+            <a href="/trips/<%= trip.id %>/book" class="btn btn-primary btn-lg w-100 fw-bold">
+              <i class="bi bi-cursor me-1"></i>Chọn ghế ngay
+            </a>
+          <% } else { %>
+            <button class="btn btn-secondary btn-lg w-100" disabled>Chuyến không mở bán / Hết ghế</button>
+          <% } %>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>

@@ -1,0 +1,145 @@
+<!DOCTYPE html>
+<html lang="vi">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <meta name="csrf-token" content="<%= csrfToken %>" />
+  <title><%= title %> | ViệtBus Express</title>
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/css/bootstrap.min.css" rel="stylesheet" />
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.3/font/bootstrap-icons.min.css" rel="stylesheet" />
+  <link href="/css/app.css" rel="stylesheet" />
+</head>
+<body class="d-flex flex-column min-vh-100">
+  <nav class="navbar navbar-expand-lg navbar-dark bg-primary shadow-sm sticky-top no-print">
+    <div class="container">
+      <a class="navbar-brand fw-bold d-flex align-items-center gap-2" href="/">
+        <i class="bi bi-bus-front-fill fs-4"></i>
+        <span>ViệtBus Express</span>
+      </a>
+      <button class="navbar-toggler" type="button" data-bs-toggle="collapse" data-bs-target="#mainNav">
+        <span class="navbar-toggler-icon"></span>
+      </button>
+      <div class="collapse navbar-collapse" id="mainNav">
+        <ul class="navbar-nav me-auto mb-2 mb-lg-0">
+          <li class="nav-item"><a class="nav-link <%= currentPath === '/' ? 'active' : '' %>" href="/">Trang chủ</a></li>
+          <li class="nav-item"><a class="nav-link <%= currentPath.startsWith('/trips') ? 'active' : '' %>" href="/trips/search">Tìm chuyến</a></li>
+          <li class="nav-item"><a class="nav-link <%= currentPath === '/lookup' ? 'active' : '' %>" href="/lookup">Tra cứu vé</a></li>
+          <li class="nav-item"><a class="nav-link" href="/tin-tuc">Tin tức & Ưu đãi</a></li>
+          <li class="nav-item"><a class="nav-link" href="/chinh-sach">Chính sách</a></li>
+          <li class="nav-item"><a class="nav-link" href="/faq">FAQ</a></li>
+          <li class="nav-item"><a class="nav-link" href="/gioi-thieu">Giới thiệu</a></li>
+        </ul>
+        <div class="d-flex align-items-center gap-2">
+          <a href="/dev/emails" class="btn btn-outline-light btn-sm" title="Xem email xác thực & vé điện tử trong bản demo">
+            <i class="bi bi-envelope-paper"></i> Hộp thư demo
+          </a>
+          <% if (currentUser) { %>
+            <% if (currentUser.role === 'admin') { %>
+              <a href="/admin/dashboard" class="btn btn-warning btn-sm fw-semibold"><i class="bi bi-speedometer2"></i> Quản trị</a>
+            <% } %>
+            <% if (currentUser.role === 'staff' || currentUser.role === 'admin') { %>
+              <a href="/staff/checkin" class="btn btn-info btn-sm fw-semibold text-dark"><i class="bi bi-qr-code-scan"></i> Soát vé</a>
+            <% } %>
+            <div class="dropdown">
+              <button class="btn btn-light btn-sm dropdown-toggle fw-semibold" data-bs-toggle="dropdown">
+                <i class="bi bi-person-circle"></i> <%= currentUser.full_name %>
+              </button>
+              <ul class="dropdown-menu dropdown-menu-end">
+                <li><a class="dropdown-item" href="/account/profile"><i class="bi bi-person"></i> Hồ sơ cá nhân</a></li>
+                <li><a class="dropdown-item" href="/account/bookings"><i class="bi bi-ticket-perforated"></i> Lịch sử đặt vé</a></li>
+                <li><hr class="dropdown-divider" /></li>
+                <li>
+                  <form action="/auth/logout" method="POST" class="px-3">
+                    <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                    <button type="submit" class="btn btn-outline-danger btn-sm w-100">Đăng xuất</button>
+                  </form>
+                </li>
+              </ul>
+            </div>
+          <% } else { %>
+            <a href="/auth/login" class="btn btn-outline-light btn-sm">Đăng nhập</a>
+            <a href="/auth/register" class="btn btn-light btn-sm text-primary fw-semibold">Đăng ký</a>
+          <% } %>
+        </div>
+      </div>
+    </div>
+  </nav>
+
+  <% if (flash && (flash.success || flash.error || flash.warning || flash.info)) { %>
+    <div class="container mt-3 no-print">
+      <% (flash.success || []).forEach(msg => { %>
+        <div class="alert alert-success alert-dismissible fade show"><i class="bi bi-check-circle me-1"></i> <%= msg %><button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+      <% }) %>
+      <% (flash.error || []).forEach(msg => { %>
+        <div class="alert alert-danger alert-dismissible fade show"><i class="bi bi-exclamation-triangle me-1"></i> <%= msg %><button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+      <% }) %>
+      <% (flash.warning || []).forEach(msg => { %>
+        <div class="alert alert-warning alert-dismissible fade show"><i class="bi bi-exclamation-circle me-1"></i> <%= msg %><button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+      <% }) %>
+      <% (flash.info || []).forEach(msg => { %>
+        <div class="alert alert-info alert-dismissible fade show"><i class="bi bi-info-circle me-1"></i> <%= msg %><button type="button" class="btn-close" data-bs-dismiss="alert"></button></div>
+      <% }) %>
+    </div>
+  <% } %>
+
+  <main class="flex-grow-1">
+    <%- body %>
+  </main>
+
+  <footer class="bg-dark text-light py-4 mt-5 no-print">
+    <div class="container">
+      <div class="row g-4">
+        <div class="col-md-4">
+          <h5 class="fw-bold"><i class="bi bi-bus-front-fill text-warning me-2"></i>ViệtBus Express</h5>
+          <p class="small text-secondary mb-1">Nền tảng đặt vé xe khách liên tỉnh trực tuyến tại Việt Nam.</p>
+          <p class="small text-secondary mb-0">Đồ án cuối kỳ — Nhóm 7 (Lớp TH1.2 - UMT).</p>
+        </div>
+        <div class="col-md-4">
+          <h6 class="fw-semibold">Liên kết nhanh</h6>
+          <ul class="list-unstyled small">
+            <li><a class="text-secondary text-decoration-none" href="/trips/search">Tìm chuyến xe</a></li>
+            <li><a class="text-secondary text-decoration-none" href="/lookup">Tra cứu & Hủy vé</a></li>
+            <li><a class="text-secondary text-decoration-none" href="/tin-tuc">Tin tức & Khuyến mãi</a></li>
+            <li><a class="text-secondary text-decoration-none" href="/chinh-sach">Chính sách hủy vé</a></li>
+          </ul>
+        </div>
+        <div class="col-md-4">
+          <h6 class="fw-semibold">Hỗ trợ hành khách</h6>
+          <ul class="list-unstyled small text-secondary">
+            <li><i class="bi bi-telephone me-1"></i> Tổng đài: 1900 6067 (24/7)</li>
+            <li><i class="bi bi-envelope me-1"></i> hotro@vietbus.vn</li>
+            <li><a class="text-secondary text-decoration-none" href="/lien-he"><i class="bi bi-geo-alt me-1"></i> Hệ thống bến xe & văn phòng</a></li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </footer>
+
+  <!-- Trợ lý ảo Chatbot Widget -->
+  <button id="chatbotToggle" class="btn btn-primary chatbot-toggle no-print" title="Trợ lý ảo ViệtBus">
+    <i class="bi bi-chat-dots-fill fs-4"></i>
+  </button>
+  <div id="chatbotWindow" class="chatbot-window no-print">
+    <div class="bg-primary text-white px-3 py-2 d-flex justify-content-between align-items-center">
+      <div class="fw-semibold"><i class="bi bi-robot me-1"></i> Trợ lý ảo ViệtBus</div>
+      <button id="chatbotClose" class="btn btn-sm btn-link text-white p-0"><i class="bi bi-x-lg"></i></button>
+    </div>
+    <div id="chatbotMessages" class="chatbot-messages">
+      <div class="chat-bubble bot">Xin chào! Mình có thể hỗ trợ tìm chuyến, tra cứu mã vé hoặc giải đáp chính sách hủy vé.</div>
+      <div class="d-flex flex-wrap gap-1 mb-2">
+        <button type="button" class="btn btn-sm btn-outline-secondary chatbot-quick-btn" data-q="Tìm chuyến HCM đi Đà Lạt">Tìm chuyến Đà Lạt</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary chatbot-quick-btn" data-q="Tra cứu VB202607">Tra cứu VB202607</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary chatbot-quick-btn" data-q="Chính sách hủy vé">Chính sách hủy vé</button>
+        <button type="button" class="btn btn-sm btn-outline-secondary chatbot-quick-btn" data-q="Có mã khuyến mãi nào không?">Mã khuyến mãi</button>
+      </div>
+    </div>
+    <form id="chatbotForm" class="p-2 border-top d-flex gap-2">
+      <input id="chatbotInput" type="text" class="form-control form-control-sm" placeholder="Nhập câu hỏi hoặc mã vé..." autocomplete="off" />
+      <button class="btn btn-primary btn-sm" type="submit"><i class="bi bi-send"></i></button>
+    </form>
+  </div>
+
+  <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.3/dist/js/bootstrap.bundle.min.js"></script>
+  <script src="/js/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,164 @@
+<div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-4">
+  <div class="d-flex align-items-center gap-2">
+    <label class="small fw-semibold">Khoảng thống kê:</label>
+    <select id="reportDays" class="form-select form-select-sm" style="width:auto;">
+      <option value="7" <%= days === 7 ? 'selected' : '' %>>7 ngày gần đây</option>
+      <option value="30" <%= days === 30 ? 'selected' : '' %>>30 ngày gần đây</option>
+      <option value="90" <%= days === 90 ? 'selected' : '' %>>90 ngày gần đây</option>
+    </select>
+  </div>
+  <a href="/admin/reports/export.csv?days=<%= days %>" class="btn btn-outline-success btn-sm">
+    <i class="bi bi-download me-1"></i>Xuất báo cáo CSV
+  </a>
+</div>
+
+<div class="row g-3 mb-4">
+  <div class="col-md-3">
+    <div class="card border-0 shadow-sm rounded-4 p-3">
+      <div class="small text-muted">Tổng doanh thu (đã thanh toán)</div>
+      <div class="fs-4 fw-bold text-success mt-1" id="kpiRevenue"><%= fmt.formatVnd(summary.kpi.total_revenue) %></div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card border-0 shadow-sm rounded-4 p-3">
+      <div class="small text-muted">Tổng số vé đã bán</div>
+      <div class="fs-4 fw-bold text-primary mt-1" id="kpiTickets"><%= summary.kpi.total_tickets_sold %> vé</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card border-0 shadow-sm rounded-4 p-3">
+      <div class="small text-muted">Tỉ lệ lấp đầy trung bình</div>
+      <div class="fs-4 fw-bold text-warning mt-1" id="kpiOccupancy"><%= summary.kpi.avg_occupancy %>%</div>
+    </div>
+  </div>
+  <div class="col-md-3">
+    <div class="card border-0 shadow-sm rounded-4 p-3">
+      <div class="small text-muted">Chuyến đang mở bán</div>
+      <div class="fs-4 fw-bold text-info mt-1"><%= summary.kpi.active_trips_count %> chuyến</div>
+    </div>
+  </div>
+</div>
+
+<div class="row g-4 mb-4">
+  <div class="col-lg-6">
+    <div class="card border-0 shadow-sm rounded-4 p-3 h-100">
+      <h6 class="fw-bold mb-3">Doanh thu theo thời gian</h6>
+      <canvas id="revenueByDateChart" height="170"></canvas>
+    </div>
+  </div>
+  <div class="col-lg-6">
+    <div class="card border-0 shadow-sm rounded-4 p-3 h-100">
+      <h6 class="fw-bold mb-3">Doanh thu & Tỉ lệ lấp đầy theo tuyến</h6>
+      <canvas id="routeStatsChart" height="170"></canvas>
+    </div>
+  </div>
+</div>
+
+<div class="card border-0 shadow-sm rounded-4 p-3 mb-4">
+  <h6 class="fw-bold mb-3">Bảng thống kê chi tiết theo tuyến</h6>
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0">
+      <thead class="table-light">
+        <tr><th>Mã tuyến</th><th>Tên tuyến</th><th>Số chuyến</th><th>Vé bán / Tổng ghế</th><th>Tỉ lệ lấp đầy</th><th class="text-end">Doanh thu</th></tr>
+      </thead>
+      <tbody>
+        <% summary.byRoute.forEach(r => { %>
+          <tr>
+            <td><code><%= r.code %></code></td>
+            <td class="fw-semibold"><%= r.route_name %></td>
+            <td><%= r.trips_count %></td>
+            <td><%= r.sold_tickets %> / <%= r.total_capacity %></td>
+            <td>
+              <div class="progress" style="height:18px;">
+                <div class="progress-bar bg-success" style="width:<%= Math.min(100, r.occupancy_rate) %>%"><%= r.occupancy_rate %>%</div>
+              </div>
+            </td>
+            <td class="text-end fw-bold"><%= fmt.formatVnd(r.revenue) %></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card border-0 shadow-sm rounded-4 p-3">
+  <div class="d-flex justify-content-between align-items-center mb-2">
+    <h6 class="fw-bold mb-0">Đặt chỗ gần đây</h6>
+    <a href="/admin/bookings" class="small">Xem tất cả →</a>
+  </div>
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0">
+      <thead class="table-light">
+        <tr><th>Mã đơn</th><th>Khách hàng</th><th>Tuyến</th><th>Số tiền</th><th>Trạng thái</th></tr>
+      </thead>
+      <tbody>
+        <% recentBookings.forEach(b => { const st = fmt.bookingStatusBadge(b.status); %>
+          <tr>
+            <td><code><%= b.booking_code %></code></td>
+            <td><%= b.contact_name %></td>
+            <td><%= b.route_name %></td>
+            <td><%= fmt.formatVnd(b.total_amount) %></td>
+            <td><span class="badge <%= st.cls %>"><%= st.label %></span></td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.4/dist/chart.umd.min.js"></script>
+<script>
+  const initialSummary = <%- JSON.stringify(summary) %>;
+  let dateChart, routeChart;
+
+  function renderCharts(data) {
+    const ctx1 = document.getElementById('revenueByDateChart');
+    const ctx2 = document.getElementById('routeStatsChart');
+    if (dateChart) dateChart.destroy();
+    if (routeChart) routeChart.destroy();
+
+    dateChart = new Chart(ctx1, {
+      type: 'bar',
+      data: {
+        labels: data.byDate.map((d) => d.day),
+        datasets: [{
+          label: 'Doanh thu (VNĐ)',
+          data: data.byDate.map((d) => Number(d.revenue)),
+          backgroundColor: 'rgba(13, 110, 253, 0.75)',
+          borderRadius: 6,
+        }],
+      },
+      options: { responsive: true },
+    });
+
+    routeChart = new Chart(ctx2, {
+      type: 'bar',
+      data: {
+        labels: data.byRoute.map((r) => r.code),
+        datasets: [
+          {
+            label: 'Tỉ lệ lấp đầy (%)',
+            data: data.byRoute.map((r) => r.occupancy_rate),
+            backgroundColor: 'rgba(25, 135, 84, 0.75)',
+            borderRadius: 6,
+          },
+          {
+            label: 'Số vé đã bán',
+            data: data.byRoute.map((r) => r.sold_tickets),
+            backgroundColor: 'rgba(255, 193, 7, 0.85)',
+            borderRadius: 6,
+          },
+        ],
+      },
+      options: { responsive: true },
+    });
+  }
+
+  renderCharts(initialSummary);
+
+  document.getElementById('reportDays').addEventListener('change', async (e) => {
+    const res = await fetch('/api/admin/reports/summary?days=' + e.target.value);
+    const data = await res.json();
+    if (data.ok) renderCharts(data);
+  });
+</script>

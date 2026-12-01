@@ -1,0 +1,134 @@
+<div class="<%= layout === 'admin' ? '' : 'container py-4' %>">
+  <div class="row g-4">
+    <!-- Chọn chuyến & Quét mã vé AJAX -->
+    <div class="col-lg-4">
+      <div class="card border-0 shadow-sm rounded-4 p-3 mb-3">
+        <h6 class="fw-bold mb-3"><i class="bi bi-qr-code-scan text-primary me-1"></i>Soát vé nhanh (AJAX)</h6>
+        <form id="checkinForm">
+          <div class="mb-2">
+            <label class="form-label small">Nhập hoặc quét mã vé điện tử</label>
+            <input type="text" id="ticketCodeInput" class="form-control text-uppercase" placeholder="VD: TK-VB202607-A01" required />
+          </div>
+          <button type="submit" class="btn btn-success w-100 fw-semibold">
+            <i class="bi bi-check2-circle me-1"></i>Xác nhận Check-in
+          </button>
+        </form>
+        <div id="checkinResult" class="mt-3"></div>
+      </div>
+
+      <div class="card border-0 shadow-sm rounded-4 p-3">
+        <h6 class="fw-bold mb-2">Danh sách chuyến đang vận hành</h6>
+        <div class="list-group list-group-flush">
+          <% trips.forEach(t => { %>
+            <a href="/staff/checkin?trip_id=<%= t.id %>" class="list-group-item list-group-item-action px-2 py-2 <%= selectedTrip && selectedTrip.id === t.id ? 'active' : '' %>">
+              <div class="fw-semibold small"><%= t.route_name %></div>
+              <div class="d-flex justify-content-between small opacity-75">
+                <span><%= fmt.formatDateTime(t.departure_time) %></span>
+                <span><%= t.total_checked_in %>/<%= t.total_paid %> lên xe</span>
+              </div>
+            </a>
+          <% }) %>
+        </div>
+      </div>
+    </div>
+
+    <!-- Danh sách hành khách của chuyến -->
+    <div class="col-lg-8">
+      <div class="card border-0 shadow-sm rounded-4 p-4">
+        <% if (!selectedTrip) { %>
+          <div class="alert alert-info mb-0">Chưa có chuyến xe nào đang hoạt động để soát vé.</div>
+        <% } else { %>
+          <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+            <div>
+              <h5 class="fw-bold mb-0"><%= selectedTrip.route_name %> (<%= selectedTrip.trip_code %>)</h5>
+              <small class="text-muted">Khởi hành: <%= fmt.formatDateTime(selectedTrip.departure_time) %> • Xe <%= selectedTrip.license_plate %></small>
+            </div>
+            <span class="badge bg-primary fs-6">
+              Đã soát vé: <span id="checkedCount"><%= selectedTrip.total_checked_in %></span> / <%= selectedTrip.total_paid %>
+            </span>
+          </div>
+
+          <% if (!passengers.length) { %>
+            <div class="alert alert-light border">Chuyến này chưa có hành khách nào thanh toán vé.</div>
+          <% } else { %>
+            <div class="table-responsive">
+              <table class="table align-middle table-hover">
+                <thead class="table-light">
+                  <tr>
+                    <th>Ghế</th>
+                    <th>Mã vé</th>
+                    <th>Hành khách / SĐT</th>
+                    <th>Điểm đón</th>
+                    <th>Trạng thái</th>
+                    <th class="text-end">Soát vé</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  <% passengers.forEach(p => { const st = fmt.bookingStatusBadge(p.status); %>
+                    <tr id="row-<%= p.ticket_code %>">
+                      <td class="fw-bold text-primary"><%= p.seat_code %></td>
+                      <td><code><%= p.ticket_code %></code></td>
+                      <td>
+                        <div class="fw-semibold"><%= p.passenger_name %></div>
+                        <small class="text-muted"><%= p.passenger_phone || p.contact_phone %></small>
+                      </td>
+                      <td class="small"><%= p.pickup_name || 'Bến đi' %></td>
+                      <td class="status-cell"><span class="badge <%= st.cls %>"><%= st.label %></span></td>
+                      <td class="text-end action-cell">
+                        <% if (p.status === 'checked_in') { %>
+                          <span class="text-success small"><i class="bi bi-check-all"></i> <%= fmt.formatTime(p.checked_in_at) %></span>
+                        <% } else { %>
+                          <button type="button" class="btn btn-sm btn-outline-success btn-quick-checkin" data-code="<%= p.ticket_code %>">Check-in</button>
+                        <% } %>
+                      </td>
+                    </tr>
+                  <% }) %>
+                </tbody>
+              </table>
+            </div>
+          <% } %>
+        <% } %>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+  document.addEventListener('DOMContentLoaded', () => {
+    const csrf = document.querySelector('meta[name="csrf-token"]')?.content || '';
+    const resBox = document.getElementById('checkinResult');
+
+    async function doCheckin(code) {
+      resBox.innerHTML = '<div class="alert alert-info py-2 small">Đang xác thực mã vé...</div>';
+      const res = await fetch('/api/staff/checkin', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json', 'X-CSRF-Token': csrf, Accept: 'application/json' },
+        body: JSON.stringify({ ticket_code: code }),
+      });
+      const data = await res.json();
+      if (data.ok) {
+        resBox.innerHTML = `<div class="alert alert-success py-2 small">${data.message}</div>`;
+        const row = document.getElementById('row-' + code.toUpperCase());
+        if (row && !data.already) {
+          row.querySelector('.status-cell').innerHTML = '<span class="badge bg-primary">Đã soát vé</span>';
+          row.querySelector('.action-cell').innerHTML = '<span class="text-success small"><i class="bi bi-check-all"></i> Vừa xong</span>';
+          const cnt = document.getElementById('checkedCount');
+          if (cnt) cnt.textContent = Number(cnt.textContent) + 1;
+        }
+      } else {
+        resBox.innerHTML = `<div class="alert alert-danger py-2 small">${data.message}</div>`;
+      }
+    }
+
+    document.getElementById('checkinForm')?.addEventListener('submit', (e) => {
+      e.preventDefault();
+      const input = document.getElementById('ticketCodeInput');
+      doCheckin(input.value.trim());
+      input.value = '';
+    });
+
+    document.querySelectorAll('.btn-quick-checkin').forEach((btn) => {
+      btn.addEventListener('click', () => doCheckin(btn.dataset.code));
+    });
+  });
+</script>

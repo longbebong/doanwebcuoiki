@@ -1,0 +1,97 @@
+<div class="container py-4">
+  <div class="row justify-content-center">
+    <div class="col-lg-8">
+      <div class="card border-0 shadow-sm rounded-4 p-4 mb-4">
+        <h4 class="fw-bold mb-2"><i class="bi bi-search text-primary me-2"></i>Tra cứu & Hủy vé bằng mã đặt chỗ</h4>
+        <p class="small text-muted">Dành cho cả khách vãng lai (Guest Checkout) và khách hàng thành viên. Thử mã mẫu: <code>VB202607</code> hoặc <code>VBGST777</code>.</p>
+        <form action="/lookup" method="GET" class="row g-2">
+          <div class="col-md-5">
+            <input type="text" name="code" value="<%= queryCode %>" class="form-control text-uppercase" placeholder="Mã đặt chỗ (VD: VB202607)" required />
+          </div>
+          <div class="col-md-5">
+            <input type="text" name="contact" value="<%= queryContact %>" class="form-control" placeholder="SĐT hoặc Email (tùy chọn xác minh)" />
+          </div>
+          <div class="col-md-2">
+            <button class="btn btn-primary w-100 fw-semibold">Tra cứu</button>
+          </div>
+        </form>
+      </div>
+
+      <% if (notFound) { %>
+        <div class="alert alert-danger">Không tìm thấy đơn đặt chỗ khớp với thông tin đã nhập. Vui lòng kiểm tra lại!</div>
+      <% } %>
+
+      <% if (booking) {
+        const st = fmt.bookingStatusBadge(booking.status);
+        const hoursLeft = (new Date(booking.departure_time).getTime() - Date.now()) / 3600000;
+        const canCancel = booking.status === 'pending' || (booking.status === 'paid' && hoursLeft >= cancelHoursBefore);
+      %>
+        <div class="card border-0 shadow-sm rounded-4 p-4">
+          <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+            <h5 class="fw-bold mb-0">Đơn đặt chỗ #<%= booking.booking_code %></h5>
+            <span class="badge <%= st.cls %> fs-6"><%= st.label %></span>
+          </div>
+          <div class="row g-2 small mb-3">
+            <div class="col-sm-6"><strong>Tuyến đường:</strong> <%= booking.route_name %></div>
+            <div class="col-sm-6"><strong>Khởi hành:</strong> <%= fmt.formatDateTime(booking.departure_time) %></div>
+            <div class="col-sm-6"><strong>Hành khách:</strong> <%= booking.contact_name %></div>
+            <div class="col-sm-6"><strong>Liên hệ:</strong> <%= booking.contact_phone %> • <%= booking.contact_email %></div>
+            <div class="col-sm-6"><strong>Tổng thanh toán:</strong> <span class="text-danger fw-bold"><%= fmt.formatVnd(booking.total_amount) %></span></div>
+            <% if (booking.refund_amount > 0) { %>
+              <div class="col-sm-6"><strong>Đã hoàn tiền:</strong> <span class="text-success fw-bold"><%= fmt.formatVnd(booking.refund_amount) %></span></div>
+            <% } %>
+          </div>
+
+          <div class="table-responsive mb-3">
+            <table class="table table-sm table-bordered mb-0">
+              <thead class="table-light">
+                <tr><th>Mã vé</th><th>Ghế</th><th>Hành khách</th><th>Trạng thái</th></tr>
+              </thead>
+              <tbody>
+                <% tickets.forEach(tk => { const tst = fmt.bookingStatusBadge(tk.status); %>
+                  <tr>
+                    <td><code><%= tk.ticket_code %></code></td>
+                    <td class="fw-bold"><%= tk.seat_code %></td>
+                    <td><%= tk.passenger_name %></td>
+                    <td><span class="badge <%= tst.cls %>"><%= tst.label %></span></td>
+                  </tr>
+                <% }) %>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="d-flex flex-wrap gap-2 align-items-center">
+            <% if (booking.status === 'pending') { %>
+              <a href="/payment/<%= booking.booking_code %>" class="btn btn-warning fw-semibold">Tiếp tục thanh toán</a>
+            <% } %>
+            <% if (booking.status === 'paid') { %>
+              <a href="/tickets/<%= booking.booking_code %>" class="btn btn-success fw-semibold"><i class="bi bi-qr-code me-1"></i>Xem vé điện tử QR</a>
+            <% } %>
+          </div>
+
+          <% if (canCancel) { %>
+            <hr />
+            <form action="/bookings/<%= booking.booking_code %>/cancel" method="POST" class="row g-2 align-items-end" onsubmit="return confirm('Xác nhận hủy đơn <%= booking.booking_code %>?')">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+              <div class="col-md-5">
+                <label class="form-label small fw-semibold">Nhập SĐT hoặc Email đặt vé để xác nhận hủy</label>
+                <input type="text" name="contact_verify" class="form-control form-control-sm" required placeholder="<%= booking.contact_phone %> hoặc email" />
+              </div>
+              <div class="col-md-4">
+                <label class="form-label small fw-semibold">Lý do hủy</label>
+                <input type="text" name="reason" class="form-control form-control-sm" placeholder="Thay đổi kế hoạch..." />
+              </div>
+              <div class="col-md-3">
+                <button class="btn btn-outline-danger btn-sm w-100 fw-semibold">Xác nhận hủy vé</button>
+              </div>
+            </form>
+          <% } else if (booking.status === 'paid') { %>
+            <div class="alert alert-light border mt-3 mb-0 small">
+              <i class="bi bi-info-circle me-1"></i>Chuyến xe khởi hành trong vòng dưới <%= cancelHoursBefore %> giờ nên không thể hủy vé trực tuyến theo chính sách.
+            </div>
+          <% } %>
+        </div>
+      <% } %>
+    </div>
+  </div>
+</div>

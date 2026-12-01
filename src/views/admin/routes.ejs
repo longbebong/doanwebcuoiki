@@ -1,0 +1,69 @@
+<div class="card border-0 shadow-sm rounded-4 p-3 mb-4">
+  <h6 class="fw-bold mb-3">Tạo Tuyến đường mới</h6>
+  <form action="/admin/routes/create" method="POST" class="row g-2">
+    <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+    <div class="col-md-2"><input name="code" class="form-control form-control-sm text-uppercase" placeholder="Mã (HCM-PT)" required /></div>
+    <div class="col-md-4"><input name="name" class="form-control form-control-sm" placeholder="Tên tuyến (TP.HCM → Phan Thiết)" required /></div>
+    <div class="col-md-3">
+      <select name="origin_station_id" class="form-select form-select-sm" required>
+        <option value="">-- Bến đi --</option>
+        <% stations.forEach(s => { %><option value="<%= s.id %>"><%= s.city %> - <%= s.name %></option><% }) %>
+      </select>
+    </div>
+    <div class="col-md-3">
+      <select name="destination_station_id" class="form-select form-select-sm" required>
+        <option value="">-- Bến đến --</option>
+        <% stations.forEach(s => { %><option value="<%= s.id %>"><%= s.city %> - <%= s.name %></option><% }) %>
+      </select>
+    </div>
+    <div class="col-md-2"><input type="number" name="distance_km" class="form-control form-control-sm" placeholder="Km (200)" value="200" /></div>
+    <div class="col-md-2"><input type="number" name="estimated_duration_min" class="form-control form-control-sm" placeholder="Phút (240)" value="240" /></div>
+    <div class="col-md-2"><input type="number" name="base_price" class="form-control form-control-sm" placeholder="Giá cơ bản" value="220000" /></div>
+    <div class="col-md-4"><input name="description" class="form-control form-control-sm" placeholder="Mô tả ngắn..." /></div>
+    <div class="col-md-2"><button class="btn btn-primary btn-sm w-100">Thêm tuyến</button></div>
+  </form>
+</div>
+
+<% routes.forEach(r => { const stops = routeStops.filter(s => s.route_id === r.id); %>
+  <div class="card border-0 shadow-sm rounded-4 p-3 mb-3">
+    <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-2">
+      <div>
+        <span class="badge bg-primary me-2"><%= r.code %></span>
+        <strong><%= r.name %></strong>
+        <span class="small text-muted ms-2">(<%= r.distance_km %> km • <%= fmt.formatDuration(r.estimated_duration_min) %> • Cơ bản <%= fmt.formatVnd(r.base_price) %>)</span>
+      </div>
+      <span class="badge bg-secondary"><%= stops.length %> điểm dừng</span>
+    </div>
+
+    <div class="d-flex flex-wrap gap-2 mb-3">
+      <% stops.forEach(s => { %>
+        <span class="badge bg-light text-dark border p-2">
+          #<%= s.stop_order %> <%= s.stop_name %> (+<%= s.offset_minutes %>p | <%= s.stop_role %>)
+          <form action="/admin/route-stops/<%= s.id %>/delete" method="POST" class="d-inline ms-1">
+            <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+            <button class="btn btn-link text-danger p-0 border-0 small" title="Xóa">×</button>
+          </form>
+        </span>
+      <% }) %>
+    </div>
+
+    <form action="/admin/routes/<%= r.id %>/stops/add" method="POST" class="row g-2 align-items-center">
+      <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+      <div class="col-md-5">
+        <select name="stop_point_id" class="form-select form-select-sm" required>
+          <% stopPoints.forEach(sp => { %><option value="<%= sp.id %>"><%= sp.city %> — <%= sp.name %></option><% }) %>
+        </select>
+      </div>
+      <div class="col-md-2"><input type="number" name="stop_order" class="form-control form-control-sm" placeholder="Thứ tự" value="<%= stops.length + 1 %>" /></div>
+      <div class="col-md-2"><input type="number" name="offset_minutes" class="form-control form-control-sm" placeholder="+Phút" value="0" /></div>
+      <div class="col-md-2">
+        <select name="stop_role" class="form-select form-select-sm">
+          <option value="pickup">Đón</option>
+          <option value="dropoff">Trả</option>
+          <option value="both">Cả hai</option>
+        </select>
+      </div>
+      <div class="col-md-1"><button class="btn btn-outline-success btn-sm w-100">+</button></div>
+    </form>
+  </div>
+<% }) %>

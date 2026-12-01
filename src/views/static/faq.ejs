@@ -1,0 +1,16 @@
+<div class="max-w-4xl mx-auto">
+  <h1 class="text-3xl font-bold text-slate-900 mb-2">Câu hỏi thường gặp (FAQ)</h1>
+  <p class="text-slate-600 mb-8">Giải đáp nhanh về đặt vé, giữ ghế 10 phút, hủy vé và hành lý tại ViệtBus Express.</p>
+
+  <div class="space-y-4">
+    <% faqs.forEach((f, idx) => { %>
+      <details class="bg-white rounded-xl p-5 shadow-sm border border-slate-100 group" <%= idx === 0 ? 'open' : '' %>>
+        <summary class="font-semibold text-slate-900 cursor-pointer flex justify-between items-center">
+          <span><span class="text-xs bg-blue-100 text-blue-700 px-2 py-0.5 rounded mr-2"><%= f.category %></span><%= f.question %></span>
+          <span class="text-blue-600 text-lg font-bold">+</span>
+        </summary>
+        <p class="text-sm text-slate-600 mt-3 pt-3 border-t leading-relaxed"><%= f.answer %></p>
+      </details>
+    <% }) %>
+  </div>
+</div>

@@ -1,0 +1,90 @@
+<div class="row g-4 mb-4">
+  <div class="col-md-6">
+    <div class="card border-0 shadow-sm rounded-4 p-3 h-100">
+      <h6 class="fw-bold mb-3">Thêm Bến xe mới</h6>
+      <form action="/admin/stations/create" method="POST" class="row g-2">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+        <div class="col-12"><input name="name" class="form-control form-control-sm" placeholder="Tên bến xe (VD: Bến xe An Sương)" required /></div>
+        <div class="col-6"><input name="city" class="form-control form-control-sm" placeholder="Thành phố" required /></div>
+        <div class="col-6"><input name="province" class="form-control form-control-sm" placeholder="Tỉnh/Thành" /></div>
+        <div class="col-8"><input name="address" class="form-control form-control-sm" placeholder="Địa chỉ chi tiết" required /></div>
+        <div class="col-4"><input name="phone" class="form-control form-control-sm" placeholder="SĐT" /></div>
+        <div class="col-12"><button class="btn btn-primary btn-sm">Thêm bến xe</button></div>
+      </form>
+    </div>
+  </div>
+
+  <div class="col-md-6">
+    <div class="card border-0 shadow-sm rounded-4 p-3 h-100">
+      <h6 class="fw-bold mb-3">Thêm Điểm đón / trả mới</h6>
+      <form action="/admin/stop-points/create" method="POST" class="row g-2">
+        <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+        <div class="col-md-6">
+          <select name="station_id" class="form-select form-select-sm" required>
+            <% stations.forEach(s => { %><option value="<%= s.id %>"><%= s.city %> — <%= s.name %></option><% }) %>
+          </select>
+        </div>
+        <div class="col-md-6">
+          <select name="stop_type" class="form-select form-select-sm">
+            <option value="both">Đón & Trả</option>
+            <option value="pickup">Chỉ đón khách</option>
+            <option value="dropoff">Chỉ trả khách</option>
+          </select>
+        </div>
+        <div class="col-12"><input name="name" class="form-control form-control-sm" placeholder="Tên điểm đón/trả (VD: VP Ngã tư Bình Phước)" required /></div>
+        <div class="col-12"><input name="address" class="form-control form-control-sm" placeholder="Địa chỉ điểm đón/trả" required /></div>
+        <div class="col-12"><button class="btn btn-success btn-sm">Thêm điểm đón/trả</button></div>
+      </form>
+    </div>
+  </div>
+</div>
+
+<div class="card border-0 shadow-sm rounded-4 p-3 mb-4">
+  <h6 class="fw-bold mb-2">Danh sách Bến xe (<%= stations.length %>)</h6>
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0">
+      <thead class="table-light"><tr><th>Tên bến xe</th><th>Thành phố</th><th>Địa chỉ</th><th>Trạng thái</th><th class="text-end">Thao tác</th></tr></thead>
+      <tbody>
+        <% stations.forEach(s => { %>
+          <tr>
+            <td class="fw-semibold"><%= s.name %></td>
+            <td><%= s.city %></td>
+            <td class="small"><%= s.address %></td>
+            <td><span class="badge <%= s.is_active ? 'bg-success' : 'bg-secondary' %>"><%= s.is_active ? 'Hoạt động' : 'Tạm ngưng' %></span></td>
+            <td class="text-end">
+              <form action="/admin/stations/<%= s.id %>/toggle" method="POST" class="d-inline">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                <button class="btn btn-sm btn-outline-secondary">Đổi trạng thái</button>
+              </form>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</div>
+
+<div class="card border-0 shadow-sm rounded-4 p-3">
+  <h6 class="fw-bold mb-2">Danh sách Điểm đón / trả (<%= stopPoints.length %>)</h6>
+  <div class="table-responsive">
+    <table class="table table-sm align-middle mb-0">
+      <thead class="table-light"><tr><th>Điểm dừng</th><th>Thuộc bến</th><th>Loại</th><th>Địa chỉ</th><th class="text-end">Xóa</th></tr></thead>
+      <tbody>
+        <% stopPoints.forEach(sp => { %>
+          <tr>
+            <td class="fw-semibold"><%= sp.name %></td>
+            <td class="small"><%= sp.station_name %> (<%= sp.city %>)</td>
+            <td><span class="badge bg-info-subtle text-dark"><%= sp.stop_type %></span></td>
+            <td class="small"><%= sp.address %></td>
+            <td class="text-end">
+              <form action="/admin/stop-points/<%= sp.id %>/delete" method="POST" class="d-inline" onsubmit="return confirm('Xóa điểm này?')">
+                <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+                <button class="btn btn-sm btn-outline-danger">Xóa</button>
+              </form>
+            </td>
+          </tr>
+        <% }) %>
+      </tbody>
+    </table>
+  </div>
+</div>

@@ -1,0 +1,109 @@
+<div class="container py-4">
+  <div class="row justify-content-center">
+    <div class="col-lg-8">
+      <div class="card border-0 shadow-sm rounded-4">
+        <div class="card-body p-4">
+          <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+            <h4 class="fw-bold mb-0"><i class="bi bi-credit-card text-primary me-2"></i>Cổng thanh toán giả lập</h4>
+            <span class="badge bg-primary fs-6">Mã đặt chỗ: <%= booking.booking_code %></span>
+          </div>
+
+          <% if (booking.status === 'pending' && booking.hold_expires_at) { %>
+            <div class="alert alert-warning d-flex justify-content-between align-items-center">
+              <span><i class="bi bi-stopwatch me-1"></i>Ghế của bạn đang được giữ. Thời gian thanh toán còn lại:</span>
+              <strong id="countdown" class="fs-5 text-danger">--:--</strong>
+            </div>
+          <% } else if (booking.status === 'expired') { %>
+            <div class="alert alert-danger">Đơn đặt chỗ đã hết hạn giữ ghế (10 phút). Vui lòng <a href="/trips/search">đặt lại</a>.</div>
+          <% } else if (booking.status === 'cancelled') { %>
+            <div class="alert alert-secondary">Đơn đặt chỗ này đã bị hủy.</div>
+          <% } %>
+
+          <div class="bg-light p-3 rounded-3 mb-4 small">
+            <div class="row g-2">
+              <div class="col-sm-6"><strong>Tuyến đường:</strong> <%= booking.route_name %></div>
+              <div class="col-sm-6"><strong>Khởi hành:</strong> <%= fmt.formatDateTime(booking.departure_time) %></div>
+              <div class="col-sm-6"><strong>Hành khách:</strong> <%= booking.contact_name %> (<%= booking.contact_phone %>)</div>
+              <div class="col-sm-6"><strong>Email nhận vé:</strong> <%= booking.contact_email %></div>
+              <div class="col-sm-6"><strong>Điểm đón:</strong> <%= booking.pickup_name || 'Tại bến đi' %></div>
+              <div class="col-sm-6"><strong>Điểm trả:</strong> <%= booking.dropoff_name || 'Tại bến đến' %></div>
+              <div class="col-12"><strong>Ghế đã giữ:</strong> <%= tickets.map(t => t.seat_code).join(', ') %></div>
+            </div>
+            <hr />
+            <div class="d-flex justify-content-between">
+              <span>Tạm tính:</span><span><%= fmt.formatVnd(booking.subtotal_amount) %></span>
+            </div>
+            <% if (booking.discount_amount > 0) { %>
+              <div class="d-flex justify-content-between text-success">
+                <span>Khuyến mãi (<%= booking.promotion_code %>):</span><span>-<%= fmt.formatVnd(booking.discount_amount) %></span>
+              </div>
+            <% } %>
+            <div class="d-flex justify-content-between fw-bold fs-5 mt-1">
+              <span>Tổng cộng:</span><span class="text-danger"><%= fmt.formatVnd(booking.total_amount) %></span>
+            </div>
+          </div>
+
+          <% if (booking.status === 'pending') { %>
+            <form action="/payment/<%= booking.booking_code %>/process" method="POST">
+              <input type="hidden" name="_csrf" value="<%= csrfToken %>" />
+              <div class="mb-3">
+                <label class="form-label fw-semibold">Chọn phương thức thanh toán giả lập:</label>
+                <div class="row g-2">
+                  <div class="col-md-4">
+                    <label class="border rounded-3 p-3 d-block cursor-pointer">
+                      <input type="radio" name="method" value="vnpay_sim" checked class="me-2" />
+                      <strong>VNPay QR</strong>
+                      <div class="small text-muted">Cổng giả lập VNPay</div>
+                    </label>
+                  </div>
+                  <div class="col-md-4">
+                    <label class="border rounded-3 p-3 d-block cursor-pointer">
+                      <input type="radio" name="method" value="momo_sim" class="me-2" />
+                      <strong>Ví MoMo</strong>
+                      <div class="small text-muted">Cổng giả lập MoMo</div>
+                    </label>
+                  </div>
+                  <div class="col-md-4">
+                    <label class="border rounded-3 p-3 d-block cursor-pointer">
+                      <input type="radio" name="method" value="card_sim" class="me-2" />
+                      <strong>Thẻ ATM / Visa</strong>
+                      <div class="small text-muted">Thẻ nội địa giả lập</div>
+                    </label>
+                  </div>
+                </div>
+              </div>
+
+              <div class="d-flex flex-wrap gap-2 mt-4">
+                <button type="submit" name="action" value="success" class="btn btn-success btn-lg flex-grow-1 fw-bold">
+                  <i class="bi bi-check-circle me-1"></i>Xác nhận thanh toán thành công
+                </button>
+                <button type="submit" name="action" value="fail" class="btn btn-outline-warning">
+                  Giả lập lỗi
+                </button>
+                <button type="submit" name="action" value="cancel" class="btn btn-outline-danger" onclick="return confirm('Hủy giữ ghế đơn này?')">
+                  Hủy đơn
+                </button>
+              </div>
+            </form>
+          <% } %>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<% if (booking.status === 'pending' && booking.hold_expires_at) { %>
+<script>
+  const expiresAt = new Date("<%= new Date(booking.hold_expires_at).toISOString() %>").getTime();
+  function tick() {
+    const diff = Math.max(0, Math.floor((expiresAt - Date.now()) / 1000));
+    const m = String(Math.floor(diff / 60)).padStart(2, '0');
+    const s = String(diff % 60).padStart(2, '0');
+    const el = document.getElementById('countdown');
+    if (el) el.textContent = `${m}:${s}`;
+    if (diff <= 0) window.location.reload();
+  }
+  tick();
+  setInterval(tick, 1000);
+</script>
+<% } %>

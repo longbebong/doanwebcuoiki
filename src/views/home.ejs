@@ -1,0 +1,132 @@
+<section class="hero-banner py-5">
+  <div class="container pb-4">
+    <div class="row align-items-center">
+      <div class="col-lg-8">
+        <span class="badge bg-warning text-dark mb-2">ViệtBus Express — Đặt vé xe khách liên tỉnh 24/7</span>
+        <h1 class="display-5 fw-bold mb-3">Đặt vé xe trực tuyến nhanh chóng, chọn ghế thời gian thực</h1>
+        <p class="lead opacity-75 mb-0">Hỗ trợ đặt vé không cần tài khoản (Guest Checkout), nhận vé điện tử QR qua email và trợ lý ảo hỗ trợ tức thì.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="container">
+  <div class="card search-card p-4 bg-white">
+    <form action="/trips/search" method="GET" class="row g-3 align-items-end">
+      <div class="col-md-4 autocomplete-box">
+        <label class="form-label fw-semibold"><i class="bi bi-geo-alt text-primary me-1"></i>Điểm đi</label>
+        <input type="text" name="from" class="form-control form-control-lg station-autocomplete" placeholder="VD: TP. Hồ Chí Minh, Hà Nội..." autocomplete="off" />
+        <div class="autocomplete-list"></div>
+      </div>
+      <div class="col-md-4 autocomplete-box">
+        <label class="form-label fw-semibold"><i class="bi bi-flag text-danger me-1"></i>Điểm đến</label>
+        <input type="text" name="to" class="form-control form-control-lg station-autocomplete" placeholder="VD: Đà Lạt, Nha Trang, Cần Thơ..." autocomplete="off" />
+        <div class="autocomplete-list"></div>
+      </div>
+      <div class="col-md-2">
+        <label class="form-label fw-semibold"><i class="bi bi-calendar3 text-primary me-1"></i>Ngày đi</label>
+        <input type="date" name="date" class="form-control form-control-lg" />
+      </div>
+      <div class="col-md-2">
+        <button type="submit" class="btn btn-warning btn-lg w-100 fw-bold text-dark">
+          <i class="bi bi-search me-1"></i>Tìm chuyến
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Tuyến đường phổ biến -->
+  <section class="mt-5">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h4 class="fw-bold mb-0">Tuyến đường phổ biến</h4>
+      <a href="/trips/search" class="text-decoration-none fw-semibold">Xem tất cả chuyến <i class="bi bi-arrow-right"></i></a>
+    </div>
+    <div class="row g-3">
+      <% popularRoutes.forEach(r => { %>
+        <div class="col-md-4">
+          <div class="card h-100 border-0 shadow-sm rounded-4">
+            <div class="card-body">
+              <div class="d-flex justify-content-between align-items-start mb-2">
+                <span class="badge bg-primary-subtle text-primary"><%= r.code %></span>
+                <span class="badge bg-success-subtle text-success"><%= r.active_trips %> chuyến sắp chạy</span>
+              </div>
+              <h5 class="fw-bold mb-1"><%= r.name %></h5>
+              <p class="small text-muted mb-3"><%= r.distance_km %> km • <%= fmt.formatDuration(r.estimated_duration_min) %></p>
+              <div class="d-flex justify-content-between align-items-center">
+                <div class="fs-5 fw-bold text-danger">Từ <%= fmt.formatVnd(r.base_price) %></div>
+                <a href="/trips/search?from=<%= encodeURIComponent(r.origin_city) %>&to=<%= encodeURIComponent(r.dest_city) %>" class="btn btn-outline-primary btn-sm">Chọn tuyến</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      <% }) %>
+    </div>
+  </section>
+
+  <!-- Chuyến sắp khởi hành -->
+  <section class="mt-5">
+    <h4 class="fw-bold mb-3">Chuyến xe sắp khởi hành</h4>
+    <div class="row g-3">
+      <% upcomingTrips.forEach(t => { %>
+        <div class="col-md-6">
+          <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-body d-flex flex-column justify-content-between">
+              <div class="d-flex justify-content-between align-items-start">
+                <div>
+                  <span class="badge bg-info-subtle text-dark mb-1"><%= fmt.vehicleTypeLabel(t.vehicle_type) %></span>
+                  <h5 class="fw-bold mb-1"><%= t.route_name %></h5>
+                  <div class="small text-muted"><i class="bi bi-clock me-1"></i><%= fmt.formatDateTime(t.departure_time) %> • <%= t.bus_name %></div>
+                </div>
+                <div class="text-end">
+                  <div class="fs-5 fw-bold text-primary"><%= fmt.formatVnd(t.price) %></div>
+                  <small class="text-success fw-semibold">Còn <%= t.available_seats %>/<%= t.total_seats %> ghế</small>
+                </div>
+              </div>
+              <div class="mt-3 d-flex justify-content-end gap-2">
+                <a href="/trips/<%= t.id %>" class="btn btn-outline-secondary btn-sm">Chi tiết</a>
+                <a href="/trips/<%= t.id %>/book" class="btn btn-primary btn-sm fw-semibold">Chọn ghế & Đặt vé</a>
+              </div>
+            </div>
+          </div>
+        </div>
+      <% }) %>
+    </div>
+  </section>
+
+  <!-- Khuyến mãi & Tin tức -->
+  <section class="mt-5">
+    <div class="d-flex justify-content-between align-items-center mb-3">
+      <h4 class="fw-bold mb-0">Khuyến mãi & Tin tức mới nhất</h4>
+      <a href="/tin-tuc" class="text-decoration-none fw-semibold">Xem thêm <i class="bi bi-arrow-right"></i></a>
+    </div>
+    <div class="row g-3 mb-4">
+      <% promotions.forEach(p => { %>
+        <div class="col-md-4">
+          <div class="card border-warning bg-warning-subtle rounded-4 h-100">
+            <div class="card-body">
+              <span class="badge bg-danger mb-2">MÃ: <%= p.code %></span>
+              <h6 class="fw-bold"><%= p.title %></h6>
+              <p class="small mb-0 text-dark"><%= p.description %></p>
+            </div>
+          </div>
+        </div>
+      <% }) %>
+    </div>
+    <div class="row g-3">
+      <% latestArticles.forEach(a => { %>
+        <div class="col-md-4">
+          <div class="card border-0 shadow-sm rounded-4 h-100">
+            <div class="card-body d-flex flex-column justify-content-between">
+              <div>
+                <small class="text-muted"><%= fmt.formatDate(a.published_at) %></small>
+                <h6 class="fw-bold mt-1"><%= a.title %></h6>
+                <p class="small text-muted"><%= a.summary %></p>
+              </div>
+              <a href="/tin-tuc/<%= a.slug %>" class="btn btn-sm btn-outline-primary align-self-start">Đọc tiếp</a>
+            </div>
+          </div>
+        </div>
+      <% }) %>
+    </div>
+  </section>
+</div>

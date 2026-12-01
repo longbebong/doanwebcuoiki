@@ -1,0 +1,58 @@
+services:
+  db:
+    image: postgres:16-alpine
+    container_name: vietbus_postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${PGUSER:-vietbus}
+      POSTGRES_PASSWORD: ${PGPASSWORD:-vietbus123}
+      POSTGRES_DB: ${PGDATABASE:-vietbus_db}
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${PGUSER:-vietbus} -d ${PGDATABASE:-vietbus_db}"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  mailpit:
+    image: axllent/mailpit:latest
+    container_name: vietbus_mailpit
+    restart: unless-stopped
+    ports:
+      - "1025:1025"
+      - "8025:8025"
+
+  app:
+    build: .
+    container_name: vietbus_app
+    restart: unless-stopped
+    depends_on:
+      db:
+        condition: service_healthy
+      mailpit:
+        condition: service_started
+    environment:
+      NODE_ENV: production
+      PORT: 3000
+      APP_URL: http://localhost:3000
+      SESSION_SECRET: ${SESSION_SECRET:-vietbus-nhom7-super-secret-session-key-2026}
+      DATABASE_URL: postgres://${PGUSER:-vietbus}:${PGPASSWORD:-vietbus123}@db:5432/${PGDATABASE:-vietbus_db}
+      PGHOST: db
+      PGPORT: 5432
+      PGUSER: ${PGUSER:-vietbus}
+      PGPASSWORD: ${PGPASSWORD:-vietbus123}
+      PGDATABASE: ${PGDATABASE:-vietbus_db}
+      USE_PGLITE: "false"
+      SMTP_HOST: mailpit
+      SMTP_PORT: 1025
+      SMTP_FROM: "ViệtBus Express <no-reply@vietbus.vn>"
+      SEAT_HOLD_MINUTES: 10
+      CANCEL_HOURS_BEFORE: 24
+    ports:
+      - "3000:3000"
+
+volumes:
+  pgdata:

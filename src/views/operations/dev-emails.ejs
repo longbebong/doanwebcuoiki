@@ -1,0 +1,30 @@
+<div class="container py-4">
+  <div class="d-flex justify-content-between align-items-center mb-3">
+    <div>
+      <h4 class="fw-bold mb-1"><i class="bi bi-envelope-paper text-primary me-2"></i>Hộp thư Demo (Email hệ thống đã gửi)</h4>
+      <p class="small text-muted mb-0">Mọi email xác thực tài khoản, đặt lại mật khẩu, vé điện tử và thông báo hủy vé đều được lưu tại đây để kiểm tra nhanh khi thuyết trình (ngoài Mailpit ở cổng 8025 trong Docker).</p>
+    </div>
+    <a href="/" class="btn btn-outline-primary btn-sm">Về trang chủ</a>
+  </div>
+
+  <% if (!emails.length) { %>
+    <div class="alert alert-info">Chưa có email nào được gửi đi. Hãy thử đăng ký tài khoản hoặc đặt vé!</div>
+  <% } else { %>
+    <div class="d-flex flex-column gap-3">
+      <% emails.forEach(em => { %>
+        <div class="card border-0 shadow-sm rounded-4">
+          <div class="card-header bg-white d-flex justify-content-between align-items-center flex-wrap gap-2">
+            <div>
+              <span class="badge bg-primary me-2"><%= em.email_type %></span>
+              <strong><%= em.subject %></strong>
+            </div>
+            <small class="text-muted">Tới: <code><%= em.to_email %></code> • <%= fmt.formatDateTime(em.created_at) %></small>
+          </div>
+          <div class="card-body">
+            <%- em.html_body %>
+          </div>
+        </div>
+      <% }) %>
+    </div>
+  <% } %>
+</div>
